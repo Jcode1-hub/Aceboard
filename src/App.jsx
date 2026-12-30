@@ -2265,8 +2265,6 @@ function AboutScreen({ user, onSignOut, profile, onExams, onTour, initialScreen 
 function SignInScreen() {
   useLanguage();
   const [mode, setMode] = useState("signin"); // "signin" | "signup"
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -2285,6 +2283,10 @@ function SignInScreen() {
 
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
+    // Password managers can fill the DOM without firing React change events.
+    const fields = new FormData(e.currentTarget);
+    const email = fields.get("username").trim();
+    const password = fields.get("password");
     setLoading(true);
     setError(null);
     try {
@@ -2326,10 +2328,14 @@ function SignInScreen() {
           {translate("Continue with Google","Continuer avec Google","Continuar con Google")}
         </button>
         <div className="sign-divider">{translate("or use email","ou par e-mail","o con correo")}</div>
-        <form onSubmit={handleEmailSubmit}>
-          <label>{translate("Email","E-mail","Correo")}<input type="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)}/></label>
-          <label>{translate("Password","Mot de passe","Contraseña")}<input type="password" autoComplete={signup ? "new-password":"current-password"} required minLength={6}
-            placeholder={signup ? "At least 6 characters" : ""} value={password} onChange={event=>setPassword(event.target.value)}/></label>
+        <form id={signup ? "create-account" : "sign-in"} method="post" autoComplete="on" onSubmit={handleEmailSubmit}>
+          <label htmlFor="account-email">{translate("Email","E-mail","Correo")}
+            <input id="account-email" name="username" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required/>
+          </label>
+          <label htmlFor="account-password">{translate("Password","Mot de passe","Contraseña")}
+            <input key={mode} id="account-password" name="password" type="password" autoComplete={signup ? "new-password":"current-password"} required minLength={6}
+              placeholder={signup ? "At least 6 characters" : ""}/>
+          </label>
           {error && <div role="alert">{error}</div>}
           <button className="site-pill" disabled={loading} type="submit">
             {loading ? translate("Please wait…","Patiente…","Espera…") : signup ? translate("Create account","Créer un compte","Crear cuenta") : translate("Sign in","Connexion","Entrar")} <SiteIcon name="right"/>
@@ -2337,7 +2343,6 @@ function SignInScreen() {
         </form>
         <p>{signup ? translate("Already registered?","Déjà inscrit ?","¿Ya tienes cuenta?") : translate("New to AceBoard?","Nouveau sur AceBoard ?","¿Nuevo en AceBoard?")} <button disabled={loading} onClick={()=>{
           setMode(signup ? "signin" : "signup");
-          setPassword("");
           setError(null);
         }}>{signup ? translate("Sign in","Connexion","Entrar") : translate("Create account","Créer un compte","Crear cuenta")}</button></p>
       </div>
