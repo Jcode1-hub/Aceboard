@@ -3,6 +3,7 @@ window.onerror = function (message, source, lineno, colno, error) {
 };
 import React from "react";
 import ReactDOM from "react-dom/client";
+import StorageChoices,{AceLoader} from "./StorageChoices.jsx";
 // A full navigation keeps the public page independent of Firebase and student styles.
 const student = new URLSearchParams(location.search).has("app") ||
   (!location.search && !location.hash && (matchMedia("(display-mode: standalone)").matches || navigator.standalone));
@@ -41,7 +42,8 @@ class ErrorBoundary extends React.Component {
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <React.Suspense fallback={<div role="status" style={{ padding: 24, textAlign: "center", fontFamily: "system-ui", color: "CanvasText", background: "Canvas" }}>Opening AceBoard…</div>}>
+      <StorageChoices/>
+      <React.Suspense fallback={<AceLoader/>}>
         <Entry />
       </React.Suspense>
     </ErrorBoundary>

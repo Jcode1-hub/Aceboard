@@ -4,6 +4,8 @@ import {playLessonSound} from "./lessonFeedback.js";
 import {MusicControl} from "./StudyMusic.jsx";
 import {languages,useLanguage,changeLanguage,t} from "../website/language.js";
 import "./profileSettings.css";
+import {AccountSummary} from "./League.jsx";
+import {openCookies} from "../StorageChoices.jsx";
 
 const regions="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW".split(" ");
 const names=new Intl.DisplayNames(["en"],{type:"region"});
@@ -39,7 +41,7 @@ async function thumbnail(file){
  }finally{URL.revokeObjectURL(url)}
 }
 
-export default function ProfileSettings({account,user,save,close,children,preview}){
+export default function ProfileSettings({account,user,save,close,children,preview,s,name,appearance,openPlan,initialTab=0}){
  const dialog=useRef(null),file=useRef(null);
  const current=useLanguage();
  const [base,setBase]=useState(()=>({
@@ -47,7 +49,7 @@ export default function ProfileSettings({account,user,save,close,children,previe
    avatar:account.avatar||"Default",picture:account.picture||"",interfaceLanguage:current,
    lessonSounds:account.lessonSounds??false,lessonMessages:account.lessonMessages??true
  }));
- const [data,set]=useState(base),[tab,show]=useState(0),[busy,wait]=useState(false),[status,say]=useState("");
+ const [data,set]=useState(base),[tab,show]=useState(initialTab),[busy,wait]=useState(false),[status,say]=useState("");
  const [soundStatus,soundCheck]=useState("");
  function previewSound(){
    soundCheck("Playing…");
@@ -83,18 +85,21 @@ export default function ProfileSettings({account,user,save,close,children,previe
  function dismiss(){
    if(!busy&&(!dirty||window.confirm("Discard your unsaved profile changes?")))close();
  }
- const tabs=[t("Profile","Profil","Perfil"),t("Membership","Abonnement","Membresía"),t("Your tutors","Vos professeurs","Tus tutores")];
+ const tabs=[t("Account","Compte","Cuenta"),t("Membership","Abonnement","Membresía"),t("Your tutors","Vos professeurs","Tus tutores"),t("Appearance","Apparence","Apariencia"),t("Progress","Progrès","Progreso"),t("Study preferences","Préférences","Preferencias"),t("Security","Sécurité","Seguridad")];
  return <div className="public-site study settings-layer">
  <dialog className="account-settings" ref={dialog} aria-labelledby="settings-title" onCancel={e=>{e.preventDefault();dismiss()}}>
   <header><div><h2 id="settings-title">{t("Settings","Paramètres","Ajustes")}</h2>
     <button disabled={busy} aria-label="Close settings" onClick={dismiss}>×</button></div>
     <nav aria-label="Account settings">{tabs.map((title,i)=><button key={i} aria-current={i===tab?"page":undefined} onClick={()=>{show(i);dialog.current.scrollTop=0}}>{title}</button>)}</nav>
   </header>
-  {tab?<section className="settings-soon"><img src="/ace.webp" width="80" alt=""/><h3>{tabs[tab]}</h3><p>{t("Coming soon","Bientôt disponible","Próximamente")}</p></section>:
+  {tab===1||tab===2?<section className="settings-soon"><img src="/ace.webp" width="80" alt=""/><h3>{tabs[tab]}</h3><p>{t("Coming soon","Bientôt disponible","Próximamente")}</p></section>:
   <div className="settings-body">
-   <form onSubmit={submit}>
+   {(tab===0||tab===4)&&s.exam&&<AccountSummary {...{s,user,account,name}} progress={tab===4}/>}
+   {tab===3&&<div className="academy"><h3>Appearance</h3>{["system","light","dark"].map(mode=><button key={mode} className="option" aria-pressed={appearance[0]===mode} onClick={()=>appearance[1](mode)}>{mode[0].toUpperCase()+mode.slice(1)}</button>)}</div>}
+   {tab===5&&<div className="academy"><h3>Study preferences</h3>{s.exam&&<button className="option" onClick={()=>{if(!dirty||window.confirm("Discard your unsaved profile changes?"))openPlan()}}>{s.exam} plan settings →</button>}<MusicControl/></div>}
+   <form onSubmit={submit} hidden={tab!==0&&tab!==5}>
     <fieldset disabled={busy}>
-    <h3>{t("Profile picture","Photo de profil","Foto de perfil")}</h3>
+    <div hidden={tab!==0}><h3>{t("Profile picture","Photo de profil","Foto de perfil")}</h3>
     <AvatarPicker profile={data} user={{...user,photoURL:data.picture||user.photoURL}} onSelect={avatar=>change({avatar})}>
      <input hidden ref={file} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose picture" onChange={upload}/>
      <button type="button" className="upload-photo" onClick={()=>file.current.click()}>{t("Upload picture","Importer une photo","Subir foto")}</button>
@@ -110,18 +115,18 @@ export default function ProfileSettings({account,user,save,close,children,previe
     <label><Icon id="language"/>{t("Interface language","Langue de l’interface","Idioma de la interfaz")}<select value={data.interfaceLanguage} onChange={e=>change({interfaceLanguage:e.target.value})}>{Object.entries(languages).map(([code,name])=><option key={code} value={code}>{name}</option>)}</select></label>
     <small>{t("Some study materials are available only in English.","Certains contenus sont uniquement disponibles en anglais.","Algunos materiales solo están disponibles en inglés.")}</small>
     </div>
-    <h3>{t("Lesson experience","Expérience de cours","Experiencia de aprendizaje")}</h3>
+    </div><div hidden={tab!==5}><h3>{t("Lesson experience","Expérience de cours","Experiencia de aprendizaje")}</h3>
     <div className="lesson-prefs">{[["lessonSounds","sound",t("Sound effects","Effets sonores","Efectos de sonido")],["lessonMessages","messages",t("Motivational messages","Encouragements","Mensajes de ánimo")]].map(([key,id,label])=>
       <label key={key}><input type="checkbox" checked={data[key]} onChange={e=>{
         change({[key]:e.target.checked});
         if(key==="lessonSounds"){if(e.target.checked)previewSound();else soundCheck("")}
       }}/><Icon id={id}/>{label}</label>)}</div>
     {data.lessonSounds&&<div className="sound-preview"><button type="button" disabled={soundStatus==="Playing…"} onClick={previewSound}>▶ Test sound</button><small role="status">{soundStatus}</small></div>}
-    <MusicControl/>
+    </div>
     </fieldset>
     <div className="settings-save"><button disabled={!dirty||busy||!data.name.trim()} type="submit">{busy?"Please wait…":t("Save changes","Enregistrer","Guardar cambios")}</button><small role="status">{status}</small></div>
    </form>
-   {children}
+   {tab===6&&<><h3>Security & privacy</h3><button type="button" onClick={openCookies}>Cookie settings →</button>{children||<p>Account controls are available after sign-in.</p>}</>}
   </div>}
  </dialog></div>
 }

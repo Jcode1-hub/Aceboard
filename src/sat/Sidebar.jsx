@@ -1,13 +1,14 @@
 import React,{useState,useEffect,useRef} from "react";
-import {useAppearance} from "../website/Navigation.jsx";
 import {EXAM_LIST} from "../exams/registry.js";
 import {available} from "../exams/availability.js";
 import {Avatar} from "./Avatar.jsx";
 import WorkspaceTour from "./WorkspaceTour.jsx";
 import "./rail.css";
-import {MusicControl} from "./StudyMusic.jsx";
 
 const paths={
+ bank:"M3 6l9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4",
+ community:"M3 4h14v11H9l-5 4v-4H3zM20 9h1v11l-4-2h-4",
+ duels:"M3 3l4 1 12 13-2 2L4 7zM14 20l6-6m-3 3 5 5M15 9l5-6 1 4-4 4M3 14l7 7m-3-4-5 5",
  leaderboard:"M2 21V11h6v10H2ZM9 21V3h6v18H9Zm7 0v-7h6v7h-6Z",
  challenges:"M7 3h10v6a5 5 0 0 1-10 0V3ZM7 5H3q0 7 5 7M17 5h4q0 7-5 7m-4 2v6M7 21h10",
  home:"M4 20V9l8-6 8 6v11h-6v-7h-4v7z",
@@ -44,7 +45,7 @@ export default function Sidebar({account,exam,area,go,switchTo,name,preview,logo
     set("");collapse(!compact);
     try{localStorage.setItem("aceboard.rail",compact?"full":"compact")}catch{}
   }
-  const [menu,set]=useState(""), [mobile,show]=useState(false),[mode,choose]=useAppearance();
+  const [menu,set]=useState(""), [mobile,show]=useState(false);
   const rail=useRef(null);
   const tourKey="aceboard.tour.v1:"+uid+":"+exam;
   const dismissed=useRef(false);
@@ -67,16 +68,18 @@ export default function Sidebar({account,exam,area,go,switchTo,name,preview,logo
   function open(id){set("");show(false);go(id)}
   const sat=exam==="SAT";
   const groups=[
-    ["Study",[["home","Preparation plan"],["practice","Practice"],...(sat||exam==="JAMB"?[["full","Full-length tests"]]:[]),...(sat?[["words","Vocabulary"]]:[]),["saved","Saved questions"],["analytics",exam==="JAMB"?"Performance analysis":"Progress"],["settings","Plan settings"]]],
-    ["Library",[...(!preview||sat?[["learn",exam+" lessons"]]:[]),["guide","How "+exam+" works"],["study","How to study"],...(sat?[["resources","Official resources"]]:preview?[]:[["search","Search"]])]],
-    ...(!preview?[["More from AceBoard",[["challenges","Challenges"],["leaderboard","Leaderboard"],["cards","Flashcards"],["coach","Ace AI"],["colleges","College guide"],...(admin?[["content-review","Content review"]]:[])]]]:[])
+    ["Workspace",[["home","Home"],["leaderboard","Leaderboard"]]],
+    ["Learning",[...(!preview?[["coach","Ace AI"]]:[]),...(!preview||sat?[["learn",exam+" lessons"]]:[]),...(sat?[["words","Vocabulary"]]:[]),["analytics",exam==="JAMB"?"Performance analysis":"Progress"],...(!preview?[["cards","Flashcards"]]:[])]],
+    ["Practice",[["bank","Question bank"],["practice","Drills"],...(sat||exam==="JAMB"?[["full","Full-length tests"]]:[]),["saved","Saved questions"]]],
+    ["Connect",[["community","Community"],["duels","Duels"],...(!preview?[["challenges","Challenges"]]:[])]],
+    ["More from AceBoard",[["guide","How "+exam+" works"],["study","How to study"],...(sat?[["resources","Official resources"]]:preview?[]:[["search","Search"]]),...(!preview?[["colleges","College guide"]]:[]),...(admin?[["content-review","Content review"]]:[])]]
   ];
   return <div ref={rail} className={"rail-wrap"+(compact?" compact":"")}>
     <div className="study-mobile"><button aria-label="Toggle navigation" aria-expanded={mobile} onClick={()=>{show(!mobile);set("")}}><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d={mobile?"M5 5l14 14M19 5 5 19":"M3 5h18M3 12h18M3 19h18"}/></svg></button>
       <div className="mobile-title"><RailBrand expanded={mobile} toggle={()=>{show(!mobile);set("")}}/>{exam&&<strong>{exam}</strong>}</div>
       {!profileEnabled?<span/>:<button className="mobile-account" aria-label="Profile and account" onClick={()=>open("about")}><Avatar id={account.avatar} name={name} photo={photo}/></button>}
     </div>
-    <aside id="workspace-nav" className={"study-rail"+(exam==="JAMB"?" jamb-rail":"")+(mobile?" expanded":"")}>
+    <aside id="workspace-nav" className={"study-rail jamb-rail"+(mobile?" expanded":"")}>
       <RailBrand expanded={!compact} toggle={toggleDesktop}/>
       {preview?<small>{exam} · Local practice<br/>Saved on this device</small>:<div className="rail-popup">
         <button className="switch" aria-label={"Switch exam · "+exam} title={"Switch exam · "+exam} onClick={()=>{if(compact&&!mobile)toggleDesktop();set(menu==="exams"?"":"exams")}} aria-expanded={menu==="exams"}><b>{exam||"Select exam"}</b><span>Switch ⇅</span><i aria-hidden="true">⇅</i></button>
@@ -86,12 +89,11 @@ export default function Sidebar({account,exam,area,go,switchTo,name,preview,logo
         {links.map(([id,text])=><button key={id} title={text} aria-label={text} aria-current={area===id?"page":undefined} onClick={()=>open(id)}><Glyph name={id}/><span>{text}</span></button>)}
       </nav>)}
       {sat&&<small className="soon">Calendar<br/>Coming soon</small>}
-      <MusicControl compact/>
-      <label className="appearance">Appearance<select aria-label="Appearance" value={mode} onChange={e=>choose(e.target.value)}>{["system","light","dark"].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
       {preview&&profileEnabled&&<button className="preview-profile" aria-label="Profile and account" title="Profile and account" onClick={()=>open("about")}><Avatar id={account.avatar} photo={photo} name={name}/><b>{name}</b></button>}
       {!preview&&<div className="rail-popup account">
         <button title="Profile and account" aria-label={name+" · Profile and account"} onClick={()=>{if(compact&&!mobile)toggleDesktop();set(menu==="profile"?"":"profile")}} aria-expanded={menu==="profile"}><Avatar id={account.avatar} photo={photo} name={name}/><b>{name}</b> <span>•••</span></button>
         {menu==="profile"&&<div><button onClick={()=>open("about")}>Profile & account</button>
+          {exam&&<button onClick={()=>open("settings")}>Plan settings</button>}
           {exam&&<button onClick={()=>{set("");show(false);setTour(true)}}>Tour this workspace</button>}
           <button onClick={()=>open("exam-selection")}>Add another exam</button>
           <a href="/?page=pricing">Pricing · Coming soon</a>

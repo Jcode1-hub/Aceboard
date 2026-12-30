@@ -1,0 +1,41 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Vercel verifies student ID tokens and scores drills before writing.
+    function leagueService() {
+      return request.auth != null && request.auth.uid == '3b0bXc2DyVYt1Bmqk0y5MEwyP5g2';
+    }
+    match /leaguePlayers/{student}/exams/{exam} {
+      allow get, create, update, delete: if leagueService() && exam in ['SAT','JAMB','WAEC','NECO'];
+    }
+    match /leaguePools/{pool} {
+      allow get, create, update: if leagueService();
+    }
+    match /leagueRooms/{room} {
+      allow get, create, update: if leagueService();
+    }
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId && !leagueService();
+    }
+    // Only the test-room projection is available to content admins. No listing or writes.
+    match /assessmentBanks/ng-objectives-draft-v1/{collection}/{id} {
+      allow get: if request.auth != null && request.auth.token.admin == true
+        && collection in ['roomRuns', 'roomPages']
+        && resource.data.status == 'draft' && resource.data.exam == 'JAMB';
+    }
+    // Students can only access release documents.
+    match /assessmentBanks/jamb-live-v1 {
+      allow get: if request.auth != null && !leagueService();
+      match /pages/{pageId} {
+        function manifest() {
+          return get(/databases/$(database)/documents/assessmentBanks/jamb-live-v1).data;
+        }
+        allow get: if request.auth != null && !leagueService()
+          && resource.data.status == 'published'
+          && resource.data.exam == 'JAMB'
+          && manifest().status == 'published'
+          && pageId in manifest().pages;
+      }
+    }
+  }
+}

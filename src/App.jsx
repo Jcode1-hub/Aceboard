@@ -2,6 +2,7 @@ import {t as translate, useLanguage} from "./website/language.js";
 import {available,currentExam} from "./exams/availability.js";
 import {changeLanguage} from "./website/language.js";
 import Workspace from "./sat/Workspace.jsx";
+import {AceLoader} from "./StorageChoices.jsx";
 import Working from "./sat/Working.jsx";
 import GuestSetup from "./website/GuestSetup.jsx";
 import "./website/exams.css";
@@ -33,6 +34,15 @@ pdfjsLib.GlobalWorkerOptions.workerSrc =
 
 // ── FIREBASE SETUP ───────────────────────────────────────────────────────────
 const functionsClient = getFunctions(firebaseApp);
+async function leagueRequest(data) {
+  const token=await auth.currentUser.getIdToken();
+  const response=await fetch("/api/league",{
+    method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify(data),cache:"no-store"
+  });
+  if(!response.ok)throw Error("League request failed ("+response.status+")");
+  return response.json();
+}
 const googleProvider = new GoogleAuthProvider();
 const callChallengeFunction = async (name, data) => (await httpsCallable(functionsClient, name)(data)).data;
 
@@ -2198,6 +2208,7 @@ function AboutScreen({ user, onSignOut, profile, onExams, onTour, initialScreen 
     setDeleting(true);
     setDeleteError("");
     try {
+      await leagueRequest({action:"removeAccount"});
       await detachPush(user).catch(()=>{});
       // Delete Firestore user document
       const ref = doc(db, "users", user.uid);
@@ -2606,7 +2617,7 @@ export default function AceBoard() {
     setQuizConfig(null);
   };
 
-  if (!authChecked) return <div role="status" className="public-site sign-check">Checking your session…</div>;
+  if (!authChecked) return <AceLoader/>;
   if (profileError) return <div role="alert" className="public-site sign-check">
     We couldn’t load your profile. <button onClick={() => location.reload()}>Retry</button>
     <button onClick={handleSignOut}>Sign out</button>
@@ -2744,12 +2755,13 @@ export default function AceBoard() {
   );
 
   const primaryAreas = ["home", "practice", "learn", "saved", "missed", "analytics", "search", "question-search", "exam-selection", "challenges", "leaderboard", "sat-resources", ...(isContentAdmin ? ["content-review"] : [])];
-  const isPrimaryArea = primaryAreas.includes(tab);
+  const isPrimaryArea = primaryAreas.includes(tab)||tab==="challenge-ranks";
   return (
     <>
     {pushAlert && <aside role="status" className="push-notice"><b>{pushAlert.title || "AceBoard"}</b> {pushAlert.body}
       <button aria-label="Dismiss notification" onClick={()=>setAlert(null)}>×</button></aside>}
     <Workspace key={user.uid} user={user} account={account} exam={profile.activeExam}
+      leagueRequest={leagueRequest} pushAlert={pushAlert} securityOpen={accountInitialScreen!=="main"}
       readPdf={readCardPdf} savedPlans={<SavedPlans exam={profile.activeExam}/>}
       prep={{stats:subjectStats,progress:learningProgress,eligible:getPracticeEligibleQuestions(QUESTIONS,publishedContent),start:handleStart,
         openLesson:lesson=>{
@@ -2771,7 +2783,7 @@ export default function AceBoard() {
       sync={satStudy => setDoc(doc(db, "users", user.uid), {satStudy}, {merge:true})}>
     <div>
       {isPrimaryArea && tab !== "analytics" && <StudentWorkspace
-        area={tab}
+        area={tab==="challenge-ranks"?"leaderboard":tab}
         profile={profile}
         stats={stats}
         subjectStats={subjectStats}

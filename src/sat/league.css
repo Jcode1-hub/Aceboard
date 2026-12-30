@@ -1,0 +1,116 @@
+.academy-content{min-width:0;display:flex;flex-direction:column}
+.academy-content>.study-main,.academy-content>.study-existing{flex:1}
+.study .study-rail .account{margin-top:auto;position:sticky;bottom:-16px;background:var(--paper);padding:8px 0;border-top:1px solid var(--line)}
+.study .study-rail nav:first-of-type>small{display:none}
+.study.public-site .academy{font-size:15px}
+.study.public-site .academy h1{font-weight:780;letter-spacing:-.045em;font-size:clamp(28px,4vw,38px);margin:20px 0 10px}
+.study.public-site .academy h2{font-weight:730;font-size:22px;letter-spacing:-.03em;margin:23px 0 12px}
+.study.public-site .academy p{font-size:15px;margin:6px 0 14px}
+.study.public-site .academy small{font-size:13px}
+.study.public-site .academy button{font-weight:650}
+.academy.top-score{display:flex;gap:9px;align-items:center;justify-content:flex-end;position:relative;border-bottom:1px solid var(--line);padding:10px clamp(14px,4vw,56px)}
+.study.public-site .top-score>button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:40px;height:40px;padding:0 12px;border-radius:30px;background:var(--soft);position:relative;font-variant-numeric:tabular-nums;font-weight:750}
+.study.public-site .top-score>button:nth-child(n+3){padding:0}
+.study.public-site .top-score>button:hover{background:var(--tint)}
+.top-score button i{width:9px;height:9px;border-radius:100%;background:#ed5876;position:absolute;right:5px;top:5px}
+.academy .profile-face{display:grid;place-items:center;border-radius:50%;height:38px;width:38px;background:var(--tint);color:var(--accent);object-fit:cover;overflow:hidden}
+.academy .league-card,.academy .rank-line{background:var(--soft);border:1px solid var(--line);border-radius:22px;padding:clamp(18px,3vw,32px);margin:14px 0;text-align:center}
+.academy .league-card.inbox{position:absolute;top:92%;right:16px;width:min(325px,92vw);text-align:left;background:var(--paper);box-shadow:0 10px 50px #0f173422;z-index:8;padding:22px;margin:0}
+.academy .league-note{padding:14px;background:var(--tint);border-radius:14px;margin-bottom:16px}
+.academy.league-page{max-width:660px;margin:auto}
+.study .study-inner:has(.academy){padding-top:26px}
+.study.public-site .academy .play,.academy .medals summary{display:inline-flex;align-items:center;justify-content:center;border-radius:14px;min-height:44px;padding:11px 24px;background:#65c5ff;color:#081c38;box-shadow:0 4px 0 #197dbd;border:0;margin:12px 0 18px;font-weight:750;transition:transform .14s}
+.study.public-site .academy .play:active,.academy .medals summary:active{transform:translateY(3px)}
+.academy .medals summary{background:#ffbf31;box-shadow:0 4px 0 #c68b09;min-width:min(100%,275px);list-style:none;cursor:pointer}
+.academy .medals summary::-webkit-details-marker{display:none}
+.academy .medals{text-align:center}
+.academy .medals>div,.academy .account-totals,.academy .week-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0 24px}
+.academy .medals>div>div,.academy .account-totals>div,.academy .week-grid>div{display:grid;justify-items:center;align-content:start;gap:5px;padding:12px 5px;background:var(--paper);border:1px solid var(--line);border-radius:13px}
+.academy .week-grid{grid-template-columns:repeat(7,1fr);text-align:center;gap:4px}
+.academy .account-totals>div{background:var(--soft);font-size:19px}
+.academy .time-pill{display:inline-block;background:var(--paper);border-radius:22px;padding:5px 12px;font-size:13px}
+.study.public-site .academy .medals summary{list-style:none}
+.study.public-site .academy .medals summary:hover{color:#081c38}
+.study.public-site .account-settings nav button[aria-current]{font-weight:750}
+.study.public-site .academy .league-card .time-pill{font-variant-numeric:tabular-nums}
+@media(max-width:480px){
+ .study.public-site .academy .league-card{padding-inline:13px}
+ .study.public-site .academy .rank-line{gap:10px;padding:12px 9px;font-size:14px}
+ .study.public-site .academy .shield-row{margin-inline:-4px}
+}
+.study.public-site .academy .medals>div>div b{font-size:14px}
+.study.public-site .academy .rank-line>span{min-width:0}
+.study.public-site .academy .rank-line>b{white-space:nowrap}
+.study.public-site .academy .league-card .play{max-width:100%}
+.study.public-site .academy .profile-face.initial{border:2px solid var(--line)}
+.study.public-site .academy .orbit .profile-face.initial{border-color:#a8dcff}
+.study.public-site .academy .round h3{line-height:1.45;margin:18px 0}
+.academy .round .option[aria-pressed=true]::after{content:"✓";float:right}
+.academy .shield-row{display:flex;align-items:flex-end;justify-content:space-evenly;gap:5px;max-width:510px;margin:0 auto 25px}
+.academy .shield-row>div{flex:1;color:var(--muted);display:grid;gap:6px;justify-items:center;font-size:clamp(11px,1.4vw,14px);font-weight:700}
+.academy .shield-row>div.current{color:var(--ink)}
+.academy .rank-line{display:flex;gap:17px;align-items:center;text-align:left;padding:14px 16px;border-radius:14px;margin:8px 0}
+.academy .rank-line span{flex:1}
+.academy .rank-line.mine{background:var(--tint);color:var(--accent);border-color:currentColor}
+.academy .league-card>.ace-mascot{height:90px;width:86px}
+.academy .duet{display:flex;align-items:center;justify-content:center;gap:20px;color:#72adff;font-size:32px;font-weight:900;background:radial-gradient(ellipse at bottom,#224ca1,#0b1c42);border-radius:15px;padding:38px 14px;margin-bottom:18px}
+.academy .duet svg{width:26%;height:auto;transform:rotate(12deg)}
+.academy .duet svg:last-child{transform:scaleX(-1) rotate(12deg);filter:hue-rotate(55deg)}
+.academy .orbit{position:relative;isolation:isolate;overflow:hidden;margin:18px 0 22px;border-radius:20px;background:radial-gradient(ellipse at top right,#4cc6ff 0%,#175cd7 35%,#102976 70%,#0b1d54);padding:clamp(20px,3vw,32px);color:#fff}
+.academy .orbit>svg:first-child{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.academy .orbit .orbit-ace{position:absolute;right:5%;top:7%;height:88%;width:23%;transform:rotate(12deg);filter:drop-shadow(0 8px 10px #041e7833);z-index:-1}
+.academy .orbit .identity{display:flex;gap:16px;align-items:center;width:70%;margin-bottom:16px}
+.academy .identity b{font:750 clamp(20px,3vw,28px)/1.2 var(--display);letter-spacing:-.04em}
+.academy .identity .profile-face{width:52px;height:52px;flex-shrink:0;background:#fff;color:#143790;font-size:21px;border:3px solid #ffffffbd}
+.academy .orbit .ace-level{width:68%}
+.academy .ace-level div{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:13px}
+.academy progress{width:100%;height:8px;display:block;margin-top:7px;border:none;appearance:none;background:#819ad055;border-radius:8px;overflow:hidden;accent-color:#53caff}
+.academy progress::-webkit-progress-bar{background:transparent}
+.academy progress::-webkit-progress-value{background:#53caff}
+.academy .skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-bottom:20px}
+.study.public-site .academy .skill-card{display:flex;align-items:center;text-align:left;gap:16px;width:100%;background:var(--soft);border-radius:18px;padding:18px;border:1px solid var(--line);box-shadow:0 3px 0 var(--line)}
+.study.public-site .academy .skill-card:hover{border-color:var(--accent)}
+.study.public-site .academy .skill-card p{font-size:14px;font-weight:400;margin:3px 0 0}
+.academy .skill-card strong{font-size:24px;margin-left:auto}
+.academy .skill-card span{display:grid;place-items:center;width:50px;height:50px;flex:none;border-radius:16px;background:#b7dcff;color:#104593;box-shadow:inset 0 -4px #05266521;font:800 23px var(--display)}
+.academy .skill-card span[data-skill=linear]{background:#e2d6ff;color:#6833b7}
+.academy .skill-card span[data-skill=percent]{background:#b6f8dd;color:#095b4c}
+.academy .skill-card span[data-skill=speed]{background:#ffde9a;color:#80410b}
+.academy .skill-card span[data-skill=trade]{background:#ffcede;color:#992d5c}
+.academy .round{max-width:640px;margin:auto;text-align:left}
+.study.public-site .academy button.option{display:block;width:100%;text-align:left;padding:14px;margin:12px 0;border:1px solid var(--line);background:var(--paper)}
+.study.public-site .academy button.option[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--tint)}
+.academy .round button.play{margin-left:12px}
+.academy .answer-review{border-top:1px solid var(--line);padding:18px 0}
+.study.public-site dialog.account-settings{width:min(995px,96vw)}
+.study.public-site .account-settings .settings-body{max-width:710px}
+.study.public-site .account-settings nav{overflow:auto;white-space:nowrap;flex-wrap:nowrap;scrollbar-width:thin;padding-bottom:2px}
+.study.public-site .account-settings nav button{flex:none;margin-bottom:0}
+.study.public-site .academy .medals{padding:0;border:0}
+.study.public-site .academy .medals summary::after{display:none}
+.study.public-site .academy.top-score>button:not(.dcg-btn){border-radius:24px}
+@media(max-width:899px){.study.public-site .account-settings nav{gap:14px}}
+@media(min-width:900px){.study.public-site .account-settings .settings-body{padding-top:22px}}
+.study.public-site .account-settings [hidden]{display:none}
+@media(min-width:900px){
+ .study.public-site dialog.account-settings[open]{display:grid;grid-template-columns:220px minmax(0,1fr);align-items:start;height:min(800px,90dvh)}
+ .account-settings>header{border:0;padding:24px 16px}
+ .study.public-site .account-settings nav{display:flex;flex-direction:column;align-items:stretch;gap:5px;margin-top:20px}
+ .study.public-site .account-settings nav button{border:0;text-align:left;border-radius:10px;padding:11px 14px}
+ .study.public-site .account-settings nav button[aria-current]{background:var(--tint)}
+ .study.public-site .account-settings .settings-body{width:100%;margin:0 auto}
+}
+@media(max-width:760px){
+ .academy.top-score{padding:6px 14px;gap:6px}
+ .study.public-site .top-score>button:last-child{display:none}
+ .academy .orbit .identity{gap:9px}
+ .academy .orbit .ace-level{width:100%}
+ .academy .orbit .orbit-ace{top:-5%;width:24%}
+ .academy .medals>div,.academy .account-totals{grid-template-columns:repeat(2,1fr)}
+ .study.public-site .account-settings .settings-body{padding:0 14px 24px}
+ .study.public-site .academy .skill-card{padding:14px;gap:12px}
+ .study.public-site .academy .week-grid small{font-size:11px}
+ .academy .shield-row>div svg{max-width:40px}
+ .study.public-site .academy .shield-row{gap:2px}
+ .study .study-inner:has(.academy){padding-top:14px}
+}

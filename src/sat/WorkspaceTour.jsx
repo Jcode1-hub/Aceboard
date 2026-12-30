@@ -4,7 +4,9 @@ import React, {useEffect, useRef, useState} from "react";
 const tips = {
   home: "Come back here for your plan, challenges and leaderboard.",
   learn: "Pick a subject, then a topic. Work through a lesson before trying it yourself.",
-  practice: "Choose a topic to see what you can practise.",
+  practice: "Complete a five-question drill to earn league XP.",
+  leaderboard: "See this week’s rankings for your exam.",
+  bank: "Open the question bank for longer practice.",
   full: "Try the timed modules in Test 1. Review your result to decide what to study next.",
   words: "Use the word decks to practise vocabulary in context.",
   saved: "Bookmark a question to revisit it here.",
@@ -27,6 +29,7 @@ export default function WorkspaceTour({exam, links, Glyph, finish}) {
   const pages = [
     ["Your "+exam+" workspace", "Each exam has its own plan. Open the menu and choose Switch to change exams or add another one.", ["home","settings"]],
     ["Start studying", sat ? "Choose a section or take a test to find a starting point." : "Start with the exam guide if you’re unsure what to study.", ["learn","practice",sat||exam==="JAMB"?"full":"guide"]],
+    ["Practice and compete","Open the question bank or earn XP in drills.",["bank","leaderboard"]],
     ["Review your work", "Return to tricky questions and see how you’re doing.", ["saved","analytics",sat?"words":"search"]],
     ["Study tools", "Find help with your next study session.", sat?["guide","study","resources"]:["study","cards","coach"]],
     ["Beyond the exam", "To replay this tour, open the menu, tap your name and choose Tour this workspace.", sat?["coach","colleges","about"]:["colleges","about"]],
@@ -54,7 +57,7 @@ export default function WorkspaceTour({exam, links, Glyph, finish}) {
         <h2 ref={heading} tabIndex={-1} id="tour-title">{title}</h2>
         <p>{description}</p>
         {items.map(id=><button key={id} className="tour-link" onClick={()=>finish(id)}>
-          <Glyph name={id}/><span>{links[id] || "Profile & account"}<small>{id==="settings"?settings:exam==="JAMB"&&id==="full"?"Pick a year, subjects and mode. Save and exit to pause.":tips[id]}</small></span>→
+          <Glyph name={id}/><span>{links[id] || (id==="settings"?"Plan settings":"Profile & account")}<small>{id==="settings"?settings:exam==="JAMB"&&id==="full"?"Pick a year, subjects and mode. Save and exit to pause.":tips[id]}</small></span>→
         </button>)}
       </div>
     </div>

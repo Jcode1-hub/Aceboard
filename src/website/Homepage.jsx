@@ -165,6 +165,7 @@ function Footer() {
         <a href="/?page=mission">{t("Our mission","Notre mission","Nuestra misión")}</a>
         <a href="/?page=team">{t("Team","Équipe","Equipo")}</a>
         <a href="/?page=faq">FAQ</a><a href="/?page=contact">Contact</a>
+        <button onClick={()=>window.dispatchEvent(new Event("ace-cookies"))}>Cookie settings</button>
       </nav>
     </div>
     <div className="site-wrap fine-print">

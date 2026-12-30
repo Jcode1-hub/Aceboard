@@ -1,4 +1,5 @@
 import {Diagram} from "./QuestionText.jsx";
+import {AceLoader} from "../StorageChoices.jsx";
 import {openYear} from "./engine.js";
 import React,{useEffect,useMemo,useState} from "react";
 import {EXAM_LIST} from "../exams/registry.js";
@@ -65,7 +66,7 @@ function BankRoom(props){
    const items=new Map([...prep.eligible,...release.rows].map(q=>[q.id,q]));
    return {...prep,eligible:[...items.values()]};
  },[prep,release,user.uid]);
- if(release?.uid!==user.uid)return <div className="utme" role="status">Loading JAMB questions…</div>;
+ if(release?.uid!==user.uid)return <AceLoader/>;
  if(release.error)return <div className="utme" role="alert">We couldn’t load your questions. Your saved test is still on this device. <button className="primary" onClick={()=>{setRelease(null);retry(n=>n+1)}}>Try again</button></div>;
  if(run)return <JambRoom {...props} user={{...user,uid:"jamb-preview-"+user.uid+"-"+run}} preview
   prep={{review:release.rows}} bookmarks={saved} toggle={id=>setSaved(ids=>ids.includes(id)?ids.filter(x=>x!==id):[...ids,id])}/>;
@@ -123,7 +124,7 @@ function JambRoom({prep,user,account,area,go,bookmarks,toggle,preview,children})
     const saved=area==="saved";
     const bank=pool.filter(q=>saved?bookmarks.includes(q.id):subjects.includes(q.subject));
     const filtered=bank.filter(q=>(!subject||q.subject===subject)&&[q.year,q.question,q.topic].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-    return <>{resume}<h1>{saved?"Saved questions":"Practice"}</h1>
+    return <>{resume}<h1>{saved?"Saved questions":"Question bank"}</h1>
     {bank.length>0&&<><div className="controls"><input aria-label="Search questions" placeholder="Search topic, year or question" value={query} onChange={e=>search(e.target.value)}/>
     <select aria-label="Filter subject" value={subject} onChange={e=>pick(e.target.value)}><option value="">All subjects</option>{[...new Set(bank.map(q=>q.subject))].map(s=><option key={s}>{s}</option>)}</select></div>
     <p>{filtered.length} questions</p>

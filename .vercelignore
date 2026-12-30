@@ -9,7 +9,8 @@ loginlink.txt
 scripts/
 tests/
 docs/
-functions/
+functions/*
+!functions/league.mjs
 firebase.json
 firestore.rules
 .firebaserc

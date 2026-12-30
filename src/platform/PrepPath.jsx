@@ -22,7 +22,7 @@ export default function PrepPath({exam, account, go, practice, stats = {}, progr
   }
   const completed = notes.filter(l => progress[l.id]?.completedAt).length;
   return <>
-    {practice && <><div className="kicker">{exam}</div><h1>Practice</h1></>}
+    {practice && <><div className="kicker">{exam}</div><h1>Question bank</h1></>}
     {!ready ? <section className="main-step"><h2>Choose your subjects</h2>
       <p>{exam === "JAMB" ? "Use of English is included. Choose the other three subjects for your course." : "Choose the subjects you’re sitting so your plan follows your papers."}</p>
       <button className="solid" onClick={() => go("settings")}>Choose subjects →</button></section> :
@@ -64,7 +64,7 @@ export default function PrepPath({exam, account, go, practice, stats = {}, progr
       {practice ? <><button onClick={() => go("question-search")}>Search questions</button>
         <button onClick={() => go("saved")}>Saved questions</button>
         <button onClick={() => go("missed")}>Missed questions</button></> :
-        <button onClick={() => go("practice")}>Practice →</button>}
+        <><button onClick={() => go("bank")}>Question bank →</button><button onClick={() => go("practice")}>Drills →</button></>}
     </div>
   </>;
 }

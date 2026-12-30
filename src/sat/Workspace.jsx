@@ -1,4 +1,7 @@
 import ProfileSettings from "./ProfileSettings.jsx";
+import {useLeague,StatusBar,Leaderboard,Drills,Connect} from "./League.jsx";
+import {useAppearance} from "../website/Navigation.jsx";
+import {AceLoader,countVisit} from "../StorageChoices.jsx";
 import {MusicProvider} from "./StudyMusic.jsx";
 import {playLessonSound} from "./lessonFeedback.js";
 import PrepPath from "../platform/PrepPath.jsx";
@@ -95,7 +98,14 @@ function useStudy(uid,initial,sync){
 export default function Workspace(props){
   return <MusicProvider key={props.user.uid} uid={props.user.uid}><WorkspaceContent {...props}/></MusicProvider>
 }
-function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,toggle,initial,sync,loadBank,preview,admin,renderProfile,saveProfile,prep,readPdf,savedPlans,children}){
+function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,toggle,initial,sync,loadBank,preview,admin,renderProfile,saveProfile,prep,readPdf,savedPlans,children,leagueRequest,pushAlert,securityOpen}){
+  const s=useLeague(exam,user,preview,leagueRequest,area);
+  const appearance=useAppearance();
+  const visited=useRef(null);
+  useEffect(()=>{
+    if(visited.current!==area)countVisit(area);
+    visited.current=area;
+  },[area]);
   const sat=exam==="SAT", name=account.name?.trim()||user.displayName||"Student";
   const [study,save,notice]=useStudy(user.uid,initial,sync);
   const [bundle,loaded]=useState(preview),[retry,reload]=useState(0);
@@ -137,7 +147,7 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
   const focus=current?.weak.find(item=>item.total>item.skipped)||current?.weak[0];
   const plan=account.preparation?.[exam]||{};
   function navigate(next){
-    if(next==="about"){settingsVisible(true);return}
+    if(["about","progress-settings","security"].includes(next)){settingsVisible(next);return}
     settingsVisible(false);
     search("");filter("");go(next);window.scrollTo(0,0);
   }
@@ -153,7 +163,7 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
     if(s.phase==="complete")results(s);
   }
   function begin(ids=null){
-    if(!form){navigate(ids?"practice":"full");return}
+    if(!form){navigate(ids?"bank":"full");return}
     if(study.session){navigate("resume");return}
     update(startSession(form,ids));enter(true);window.scrollTo(0,0);
   }
@@ -190,13 +200,16 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
     if(area==="guide"||area==="study")return <Guidance exam={exam} study={area==="study"} go={navigate}/>;
     if(!preview && area==="cards")return <Cards key={exam} uid={user.uid} exam={exam} readPdf={readPdf}/>;
     if(!preview && area==="coach")return <><Coach key={exam} exam={exam} go={navigate}/>{savedPlans}</>;
-    if(exam==="JAMB" && prep && ["home","full","analytics","practice","saved"].includes(area))
-      return <Jamb {...{prep,account,user,area,bookmarks,toggle,preview,children,admin}} go={navigate}/>;
-    if(!sat && area==="practice" && prep)return <PrepPath {...prep} practice exam={exam} account={account} go={navigate}/>;
+    if(area==="leaderboard")return <Leaderboard key={exam} s={s} go={navigate}/>;
+    if(area==="practice")return <Drills key={exam} {...{s,user,account,name}} go={navigate}/>;
+    if(["community","duels"].includes(area))return <Connect area={area} go={navigate}/>;
+    if(exam==="JAMB" && prep && ["home","full","analytics","bank","saved"].includes(area))
+      return <Jamb {...{prep,account,user,area:area==="bank"?"practice":area,bookmarks,toggle,preview,children,admin}} go={navigate}/>;
+    if(!sat && area==="bank" && prep)return <PrepPath {...prep} practice exam={exam} account={account} go={navigate}/>;
     if(area==="home")return <>
       <div className="welcome">
         <div><p className="kicker">{exam} · Preparation plan</p>
-        <h1>{preview?"Your SAT ":"Welcome back, "}<em>{preview?"study plan":name.split(" ")[0]}</em></h1>
+        <h1>{preview?"Your "+exam+" ":"Welcome back, "}<em>{preview?"study plan":name.split(" ")[0]}</em></h1>
         <button className="target" onClick={()=>navigate("settings")}>{[validScore(exam,plan.target,goalScales)&&"Target "+plan.target,sat&&satColleges.find(c=>c.id===plan.collegeId)?.name,plan.date&&"Exam "+plan.date].filter(Boolean).join("  ·  ")||"Set your exam date and target"} ↗</button></div>
         <Ace className="ace-art"/>
       </div>
@@ -231,11 +244,11 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
       {!form?offline:resumeCard||<button className="solid" onClick={()=>begin()}>Start test →</button>}
       {history.filter(s=>!s.practice).map(s=><HistoryRow key={s.attemptId} attempt={s} bank={bank} results={results}/>)}</div>
       <UpcomingTests/></>;
-    if(area==="learn"||area==="practice"){
-      const drilling=area==="practice";
+    if(area==="learn"||area==="bank"){
+      const drilling=area==="bank";
       const list=lessons.filter(l=>(!subject||l.subject===subject)&&[l.title,l.skill,l.domain,l.subject,l.explanation].join(" ").toLowerCase().includes(query.toLowerCase().trim()));
       const pool=form?.practiceIds.filter(id=>list.some(l=>l.id===bank.get(id).lessonId))||[];
-      return <><h1>{drilling?"Skill practice":"SAT lessons"}</h1>
+      return <><h1>{drilling?"Question bank":"SAT lessons"}</h1>
         {drilling&&!form&&offline}
         {drilling&&resumeCard}
         <div className="line">{["",...sections].map(s=><button key={s} aria-pressed={s===subject} onClick={()=>filter(s)}>{s||"All skills"}</button>)}</div>
@@ -271,13 +284,17 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
   }
   const page=content();
   return <div className="study-shell">
-    <div className="public-site study"><Sidebar key={exam} profileEnabled={!!saveProfile||!!renderProfile} uid={user.uid} photo={account.picture||user.photoURL} tour={tour} setTour={setTour} {...{account,exam,area,name,preview,logout,admin,switchTo}} go={navigate}/></div>
+    <div className="public-site study"><Sidebar key={exam} profileEnabled={!!saveProfile||!!renderProfile||!!patch} uid={user.uid} photo={account.picture||user.photoURL} tour={tour} setTour={setTour} {...{account,exam,area,name,preview,logout,admin,switchTo}} go={navigate}/></div>
+    <div className="academy-content">
+    {exam&&<div className="public-site study"><StatusBar key={exam} {...{s,name,user,account,pushAlert}} go={navigate}/></div>}
+    <AceLoader key={area} brief/>
     {page?<main className="public-site study study-main"><div className="study-inner" key={area==="lesson"?area+lesson:area}>
-      {preview&&<small className="mobile-preview">Local practice · Saved on this device</small>}
+      {preview&&!["practice","leaderboard"].includes(area)&&<small className="mobile-preview">Local practice · Saved on this device</small>}
       {status}{page}
     </div></main>:area==="about"?<main className="public-site study study-main"/>:<div className="public-site study study-existing">{children}</div>}
+    </div>
     {cheer!==0&&area==="lesson"&&<div className="public-site study settings-layer"><div role="status" className="lesson-cheer"><Ace/>Lesson complete. Try a question while it’s fresh.</div></div>}
-    {(settingsOpen||area==="about")&&<ProfileSettings account={account} user={user} save={saveProfile||patch} close={closeSettings} preview={!!preview}>
+    {(settingsOpen||area==="about")&&<ProfileSettings {...{s,name,appearance}} initialTab={settingsOpen==="progress-settings"?4:settingsOpen==="security"||securityOpen?6:0} openPlan={()=>navigate("settings")} account={account} user={user} save={saveProfile||patch} close={closeSettings} preview={!!preview}>
       {renderProfile?.(()=>{closeSettings();setTour(true)},()=>navigate("exam-selection"))}
     </ProfileSettings>}
     {!preview && exam && !tour && !["coach","about","exam-selection","content-review"].includes(area) && <AceButton key={exam} exam={exam} go={navigate}/>}
