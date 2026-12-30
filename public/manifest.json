@@ -1,7 +1,7 @@
 {
   "name": "AceBoard",
   "short_name": "AceBoard",
-  "description": "Exam prep for WAEC, NECO, JAMB, GCE, IGCSE, SAT, ACT, and IELTS",
+  "description": "Exam prep for WAEC, NECO, JAMB, IGCSE, SAT, ACT, and IELTS",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#080D1E",

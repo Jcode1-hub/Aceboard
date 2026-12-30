@@ -1,3 +1,4 @@
+import { retiredQuestionIds } from "./catalog.js";
 import {
   CONTENT_RIGHTS_STATES,
   PROVENANCE_ACQUISITION_METHODS,
@@ -7,6 +8,7 @@ import {
   getQuestionType,
 } from "./schema.js";
 import { CONTENT_SOURCES_BY_ID, RIGHTS_STATUSES, canPublishQuestion, validateContentSources } from "./sources.js";
+import { getExamConfig } from "../exams/registry.js";
 
 const DIFFICULTIES = new Set(["Easy", "Medium", "Hard"]);
 const TYPES = new Set(QUESTION_TYPES);
@@ -62,6 +64,8 @@ export function validateQuestionRecords(records, {
     const { id } = question;
     if (!((typeof id === "string" && id.trim()) || (typeof id === "number" && Number.isFinite(id)))) {
       add(errors, index, id, "id", "Question ID is required and must be a non-empty string or finite number.");
+    } else if (retiredQuestionIds.has(String(id))) {
+      add(errors, index, id, "id", "This question ID is retired and reserved for student history.");
     } else if (seenIds.has(id)) {
       add(errors, index, id, "id", `Duplicate question ID; first used at record ${seenIds.get(id) + 1}.`);
     } else {
@@ -69,7 +73,12 @@ export function validateQuestionRecords(records, {
     }
 
     if (!isNonEmptyString(question.exam)) add(errors, index, id, "exam", "Exam is required.");
+    const examConfig = isNonEmptyString(question.exam) ? getExamConfig(question.exam) : null;
+    if (isNonEmptyString(question.exam) && !examConfig) add(errors, index, id, "exam", `Exam is not registered: ${question.exam}.`);
     if (!isNonEmptyString(question.subject)) add(errors, index, id, "subject", "Subject is required.");
+    else if (examConfig && !examConfig.subjects.some((subject) => subject.name === question.subject)) {
+      add(errors, index, id, "subject", `${question.subject} is not a subject or skill registered for ${question.exam}.`);
+    }
     if (requireTopic && !isNonEmptyString(question.topic)) add(errors, index, id, "topic", "Topic is required.");
     if (!isNonEmptyString(question.question) && !isNonEmptyString(question.stem)) {
       add(errors, index, id, "question", "Question text or stem is required.");
@@ -83,6 +92,8 @@ export function validateQuestionRecords(records, {
     const type = getQuestionType(question);
     if (!type || !TYPES.has(type)) {
       add(errors, index, id, "questionType", `Unsupported or missing question type: ${String(type ?? "<missing>")}.`);
+    } else if (examConfig && !examConfig.questionTypes.includes(type)) {
+      add(errors, index, id, "questionType", `${type} is not configured for ${question.exam}.`);
     } else if (type === "mcq") {
       if (!Array.isArray(question.options) || question.options.length < 2 || question.options.some((option) => !isNonEmptyString(option))) {
         add(errors, index, id, "options", "MCQ questions need at least two non-empty options.");

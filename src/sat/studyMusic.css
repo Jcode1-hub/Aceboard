@@ -1,0 +1,20 @@
+.study .music-panel>div,.study .music-panel label{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.study .music-panel select,.study .music-panel input{min-width:0;flex:1;accent-color:var(--accent)}
+.study .music-panel select{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px;font-size:16px}
+.study .music-panel button{background:var(--ink);color:var(--paper);padding:10px 14px}
+.study .music-panel output{width:44px;text-align:right}
+.study .study-rail button.music-mini{margin-top:auto;color:var(--accent);flex:none}
+.study .study-rail .appearance{margin-top:0}
+.study .music-mini:hover{background:var(--tint)}
+.study .roomtop button.music-mini,.study .test-room button.music-mini{display:grid;place-items:center;min-width:34px;padding:5px}
+.study :is(.roomtop,.test-room) .music-mini span{display:none}
+@media(min-width:761px){
+ .study .compact .music-mini span{display:none}
+ .study .compact .study-rail :is(.account,.preview-profile){margin-top:0}
+}
+@media(max-width:530px){
+ .study .roomtop{flex-wrap:wrap}
+ .study .roomtop button.music-mini{min-width:30px;padding:3px}
+ .study .roomtop strong[role=timer]{padding:6px 5px;font-size:12px}
+ .study .roomtop .untimed{font-size:13px}
+}

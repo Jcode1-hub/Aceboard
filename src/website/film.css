@@ -1,0 +1,63 @@
+.film-hero {position:relative;isolation:isolate}
+.study-preview {position:relative;width:100%;height:100%;border-radius:inherit;overflow:clip}
+.study-preview button {z-index:2}
+.public-site .study-film .film-stage {
+  inset:0; width:100%; height:100%; border-radius:inherit; z-index:1;
+  background:transparent; padding:0; border:0; cursor:pointer;
+}
+.public-site .study-film .film-stage:active {transform:none}
+.study-film .film-stage:focus-visible {outline-offset:-5px}
+.film-tag {
+  display:flex; position:absolute; bottom:14px; left:14px; pointer-events:none;
+  background:#154de1; color:white; align-items:center; gap:10px;
+  height:44px; border-radius:6px; font-size:14px; font-weight:600;
+  padding-right:14px; box-shadow:0 4px 22px #010c2840;
+}
+.film-tag svg {width:40px;height:24px;padding:4px 11px;border-right:1px solid #ffffff52}
+@media (hover:hover) and (pointer:fine) {
+  /* Let the full-width hero contain the play button. Touch stays on the clip. */
+  .film-hero .study-film {position:static;overflow:visible;isolation:auto}
+  .film-hero .study-film .film-stage {border-radius:0}
+  .film-hero .hero-links {position:relative;z-index:2;pointer-events:none}
+  .film-hero .hero-links a {pointer-events:auto}
+  .film-tag {opacity:0}
+  .film-stage:is(:hover,:focus-visible) .film-tag {opacity:1}
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .film-stage:hover .film-tag {
+    top:0;left:0;bottom:auto;
+    transform:translate3d(var(--x,14px),var(--y,14px),0);
+    transition:opacity .18s,transform .14s cubic-bezier(.15,.68,.35,1);
+  }
+}
+.public-site .film-finish a {
+  display:inline-flex;align-items:center;gap:16px;border-radius:50px;
+  background:#fff;color:#070b15;font-weight:650;padding:12px 20px
+}
+.public-site .film-finish a:hover {background:#c6dbff;color:#061445}
+.public-site dialog.film-theatre {
+  position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+  padding:0;margin:0;border:none;background:black;color:white;border-radius:0;overflow:hidden
+}
+.public-site .film-theatre::backdrop {background:black}
+.film-theatre video {width:100%;height:100%;object-fit:contain;display:block}
+.public-site .film-close {
+  display:grid;place-items:center;position:absolute;right:max(18px,env(safe-area-inset-right));
+  top:max(18px,env(safe-area-inset-top));width:44px;height:44px;
+  color:white;background:#195ce9;border-radius:7px;z-index:2
+}
+.public-site .film-close:hover {background:#447fff;color:white}
+.film-finish {
+  position:absolute;inset:0 0 68px;display:flex;align-items:center;justify-content:center;
+  flex-wrap:wrap;align-content:center;gap:18px;padding-top:min(38vw,47svh);pointer-events:none
+}
+.film-finish>* {pointer-events:auto}
+.film-finish span {text-align:center;flex-basis:100%}
+.public-site .film-finish button {padding:12px 20px;background:#07142dd9;color:white;border:1px solid #ffffff65;border-radius:40px}
+@media(prefers-reduced-motion:no-preference) {
+  .public-site dialog.film-theatre[open] {animation:unfold .45s cubic-bezier(.18,.78,.32,1)}
+  @keyframes unfold {from{clip-path:inset(8% 6% round 18px);opacity:.25}to{clip-path:inset(0)}}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .film-finish {padding:0; inset:auto 0 55px;gap:8px}
+}

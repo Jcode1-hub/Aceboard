@@ -15,6 +15,14 @@ export function getPracticeEligibleQuestions(questions, decisions = []) {
   });
 }
 
+export function getEligiblePracticeTopics(exam, subject, questions, decisions = []) {
+  const eligible = getPracticeEligibleQuestions(questions, decisions);
+  return [...new Set(eligible
+    .filter((question) => question.exam === exam && question.subject === subject && typeof question.topic === "string" && question.topic.trim())
+    .map((question) => question.topic.trim()))]
+    .sort((left, right) => left.localeCompare(right));
+}
+
 export function buildSyllabusProgress(lessons, progress = {}) {
   return lessons.map((item) => ({
     topicId: item.topicId,

@@ -1,0 +1,51 @@
+.study-shell>.settings-layer{display:contents}
+.study.public-site dialog.account-settings{width:min(670px,95vw);max-width:100%;margin:auto;max-height:90dvh;padding:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;border-radius:18px;box-shadow:0 20px 90px #03091935}
+.account-settings>header{position:sticky;top:0;z-index:2;padding:16px 24px 0;background:var(--paper);border-bottom:1px solid var(--line)}
+.account-settings>header>div,.account-settings nav,.account-settings .settings-save,.account-settings .lesson-prefs{display:flex;align-items:center;gap:12px}
+.account-settings>header>div{justify-content:space-between}
+.study.public-site .account-settings h2{font-size:19px;margin:0}
+.account-settings>header>div button{width:32px;height:32px;border:1px solid var(--line);font-size:21px;line-height:1}
+.study.public-site .account-settings nav button{padding:10px 5px;border-radius:0;border-bottom:2px solid transparent;margin-bottom:-1px;color:var(--muted);font-size:14px}
+.study.public-site .account-settings nav button[aria-current]{color:var(--accent);border-color:currentColor}
+.account-settings .settings-body{max-width:470px;margin:auto;padding:0 24px 32px;font-size:14px}
+.account-settings fieldset{border:0;min-width:0;margin:0;padding:0}
+.study.public-site .account-settings h3{margin:26px 0 15px;padding-bottom:10px;border-bottom:1px solid var(--line);font-size:21px}
+.study .account-settings .profile-identity{margin:16px 0;gap:14px}
+.study .account-settings .profile-identity .profile-face{width:60px;height:60px;font-size:24px}
+.study .account-settings small{font-size:13px}
+.study .account-settings .face-options{margin:6px 0 20px}
+.study .account-settings .face-options .profile-face{width:33px;height:33px}
+.study .account-settings .upload-photo,.study .account-settings .remove-photo{padding:7px 12px;border:1px solid var(--line);box-shadow:0 2px var(--line);margin:0 6px 7px 0;font-size:13px}
+.account-settings .profile-fields{border-top:1px solid var(--line);padding-top:14px}
+.account-settings .profile-fields label,.account-settings .lesson-prefs label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;cursor:pointer}
+.account-settings .profile-fields label{margin:0 0 13px;font-size:14px;color:var(--muted)}
+.study.public-site .profile-fields :is(select,input){background:var(--paper);width:100%;height:44px;border-radius:10px;border:1px solid var(--line);padding:0 12px;color:var(--ink);font-size:16px}
+.study.public-site .profile-fields input[readonly]{background:var(--soft)}
+.account-settings .lesson-prefs{flex-wrap:wrap;gap:8px}
+.account-settings .lesson-prefs label{border:1px solid var(--line);padding:8px 11px;border-radius:30px;font-size:13px}
+.account-settings .lesson-prefs label:has(:checked){border-color:var(--accent);background:var(--tint)}
+.account-settings .lesson-prefs input{margin:0;accent-color:var(--accent);width:15px;height:15px}
+.account-settings .sound-preview{display:flex;gap:12px;align-items:center;margin-top:10px}
+.account-settings .sound-preview button{color:var(--accent);min-height:34px;white-space:nowrap}
+.account-settings .settings-body :is(input,select,button){scroll-margin-block:110px 70px}
+.account-settings .settings-save{padding:16px 0;background:var(--paper);position:sticky;bottom:0}
+.account-settings .settings-save button,.account-settings button.danger{padding:10px 16px;background:var(--ink);color:var(--paper);flex:none}
+.account-settings .settings-save button:disabled{background:var(--soft);color:var(--muted);opacity:1}
+.account-settings button.danger{background:#bd3026;color:white}
+.account-settings .danger-note{color:var(--ink)}
+.account-settings .settings-soon{text-align:center;padding:60px 15px 90px}
+.study .account-settings .settings-soon h3{border:0;padding:0}
+.account-settings .study-row{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:12px 0;gap:10px}
+.account-settings .study-row strong{color:var(--accent);flex:none}
+.account-settings .study-dialog button{padding:10px 16px;border:1px solid var(--line)}
+.study .lesson-cheer{position:fixed;bottom:25px;left:50%;transform:translateX(-50%);z-index:20;box-shadow:0 5px 30px #0002;border:1px solid var(--line);border-radius:24px;background:var(--paper);padding:10px 18px;width:max-content;max-width:82vw;display:flex;gap:10px;align-items:center}
+.study .lesson-cheer svg{width:34px;height:auto}
+@media(max-width:500px){
+ .study.public-site dialog.account-settings{max-height:95dvh}
+ .account-settings>header,.account-settings .settings-body{padding-inline:16px}
+ .account-settings nav{gap:6px;flex-wrap:wrap}
+ .study.public-site .account-settings nav button{padding-inline:2px;font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .study .account-settings[open],.study .settings-soon{animation:study-arrive .2s ease-out}
+}

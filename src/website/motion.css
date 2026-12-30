@@ -1,0 +1,162 @@
+/* Let the page stay fully visible and usable without animation support. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.site-home) { scroll-behavior: smooth }
+  .public-site { --glide: cubic-bezier(.22,.8,.22,1) }
+  .public-site :is(a,button,summary) {
+    transition: transform .24s var(--glide), color .18s, background-color .18s, border-color .18s, box-shadow .24s;
+  }
+  .public-site :is(a,button,summary):active { transform: scale(.965) }
+  .public-site :is(a,button,summary) svg { transition: transform .35s var(--glide) }
+  .site-hero h1, .site-hero p, .hero-links, .site-popup, .exam-detail,
+  .public-site dialog[open], .public-site details[open] p { animation: arrive .42s var(--glide) backwards }
+  .site-hero p { animation-delay: .09s }
+  .hero-links { animation-delay: .16s }
+  .public-site { isolation: isolate }
+  .ace-art img { transform: perspective(600px) rotateY(var(--roll,0deg)) }
+  .site-popup, .public-site details[open] p { animation-duration: .22s }
+  .public-site :is(.site-pill,.site-outline) {
+    position: relative; overflow: hidden; isolation: isolate;
+  }
+  .public-site :is(.site-pill,.site-outline)::before {
+    content: ""; pointer-events: none; position: absolute; z-index: -1;
+    inset: 0; background: linear-gradient(113deg,#162a8e 12%,#315bed 45%,#3156cb 57%,#17236e);
+    clip-path: circle(0% at 80% 50%);
+    transition: clip-path .55s var(--glide);
+  }
+  .public-site :is(.site-pill,.site-outline)::after {
+    content: ""; pointer-events: none; position: absolute; inset: 0;
+    background: url("/ace.webp") no-repeat right 4px center / 30px auto;
+    transform: translateX(34%) rotate(25deg); opacity: 0;
+    transition: transform .5s var(--glide),opacity .25s;
+  }
+  .public-site :is(.site-pill,.site-outline):is(:hover,:focus-visible,:active)::after {
+    transform: translateX(0); opacity: .95;
+  }
+
+  .public-site :is(.site-pill,.site-outline):is(:hover,:focus-visible,:active) > svg:last-child { opacity: 0 }
+  .public-site :is(.site-pill,.site-outline):has(>svg:last-child) { padding-right: 12px; gap: 22px }
+  .public-site .site-outline { flex-direction: row-reverse; padding-right: 10px; gap: 20px }
+
+  .public-site .site-outline:is(:hover,:focus-visible,:active) > svg { opacity: 0 }
+  .exam-mark { transition: transform .38s var(--glide) }
+  @media (hover:none) {
+    .public-site :is(.site-pill,.site-outline):active::before { transition-duration: .09s }
+    .public-site :is(button,a,summary):active { transition-duration: .07s }
+  }
+  .public-site :is(.site-pill,.site-outline):is(:focus-visible,:active) { color: white; background: #142959 }
+  .public-site :is(.site-pill,.site-outline):is(:focus-visible,:active)::before { clip-path: circle(115% at 80% 50%) }
+  .public-site :is(.site-text,.school-link,.resource-links a):focus-visible svg { transform: translate(3px,-2px) }
+  .public-site :is(.site-nav nav, footer nav) a {
+    background: linear-gradient(currentColor,currentColor) no-repeat left bottom / 0 1px;
+    transition: background-size .25s var(--glide), color .18s;
+  }
+  .public-site :is(.site-nav nav, footer nav) a:is(:hover,:focus-visible,:active) { background-size: 100% 1px }
+  .site-actions button[aria-expanded=true] > svg:first-child { transform: rotate(-20deg) }
+  @media (hover:hover) {
+    .public-site :is(.site-pill,.site-outline):hover {
+      color: white; background: #142959; transform: translateY(-2px); box-shadow: 0 7px 18px #244dc92b;
+    }
+    .public-site :is(.site-pill,.site-outline):hover::before {
+      clip-path: circle(115% at 80% 50%);
+    }
+    .public-site :is(.site-pill,.school-link,.resource-links a):hover svg { transform: translate(3px,-2px) rotate(-8deg) }
+    .site-text:hover svg { transform: translateY(3px) }
+    .site-actions button:hover svg:first-child { transform: rotate(18deg) }
+    .public-site summary:hover { color: var(--accent) }
+  }
+  @supports (animation-timeline: view()) {
+    .exam-card, #how li, #experience h2, .site-end h2 {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 50%;
+    }
+  }
+}
+@keyframes arrive {
+  from { opacity: 0; translate: 0 12px }
+}
+@keyframes rise {
+  from { translate: 0 18px; opacity: .65 }
+  to { translate: 0; opacity: 1 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-site :is(button,a) { transition: none }
+
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .site-home .ace-stop::before { content:""; display:block; width:100%; aspect-ratio:1100/1038; background:url("/ace.webp") center/contain no-repeat; pointer-events:none }
+  .site-home .ace-stop.ace-arrived::before { animation:ace-arrive .62s ease-out backwards }
+  @keyframes ace-arrive { from { opacity:.35; transform:perspective(410px) rotateY(-65deg) rotate(-12deg) scale(.8) } }
+  @media (min-width:761px) and (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)) {
+    .site-home .ace-origin { padding-left:100px; min-height:84px }
+    .site-home .ace-art { position:fixed; left:0; top:0; z-index:1; pointer-events:none; transform-origin:center; will-change:transform }
+    .site-home .ace-stop::before { display:none }
+  }
+  .site-home .ace-stop { display:block; width:clamp(150px,17vw,235px); aspect-ratio:1100/1038; margin:24px auto 0 }
+  .site-home #how .ace-stop { flex:none; width:clamp(96px,10vw,140px); margin:-22px 0 }
+  .site-home #experience .site-wrap { grid-template-columns:36% 20% 39% }
+  .site-home #experience .ace-stop { grid-column:2; grid-row:1; width:100%; margin:0 }
+  .site-home #mission .ace-stop,.site-home .site-end .ace-stop { margin:0 auto 24px; width:clamp(144px,16vw,210px) }
+  .site-home #mission,.site-home .site-end { padding-block:52px }
+  .site-home :is(.exam-card, .exam-heading, .exam-pair, .prep-steps ol, .site-split > div:not(.ace-stop),
+    .prep-steps h2, #mission .site-wrap, .site-end > :not(.ace-stop),footer .site-wrap) { position:relative; z-index:2 }
+  .site-home :is(#universities,#faq) :is(h2,p,.site-kicker), .site-home :is(#universities,#faq) > div:last-child, .site-home :is(.site-end h2,.prep-steps h2,.prep-steps ol) { background:var(--paper) }
+  .site-home :is(#experience,#mission) :is(h2,h3,.site-kicker,p,.site-text) { background:var(--soft) }
+  .site-home #experience .site-split > :nth-child(2) { background:var(--soft) }
+  .site-home #experience .site-split > .ace-stop { background:none }
+  .site-actions > button,.site-logo,.exam-prepare,.google-action { position:relative }
+  .site-actions > button::after,.site-logo::after,.exam-prepare::after,.google-action::after {
+    content:""; pointer-events:none; position:absolute; width:30px; height:30px;
+    background:url("/ace.webp") no-repeat center/contain; opacity:0; transform:scale(.35) rotate(-65deg);
+    transition:opacity .2s,transform .36s var(--glide);
+  }
+  .site-logo::after { left:2px }
+  .exam-prepare::after,.google-action::after { right:8px }
+  .site-actions > button[aria-controls=site-language]::after { left:-5px }
+  :is(.site-actions > button,.site-logo,.exam-prepare,.google-action):is(:hover,:focus-visible,:active)::after { opacity:1; transform:scale(1) rotate(0) }
+  .site-actions > button:is(:hover,:focus-visible,:active) svg:first-child,.exam-prepare:is(:hover,:focus-visible,:active) svg { opacity:0 }
+  .site-logo:is(:hover,:focus-visible) img { opacity:.08 }
+  .sign-ace:hover .ace-art { transform:rotate(-5deg) scale(1.04) }
+  .sign-ace .ace-art { transition:transform .5s var(--glide) }
+  @media(max-width:760px) {
+    .site-home .ace-stop { width:122px; margin:12px auto 0 }
+    .site-home #experience .site-wrap { grid-template-columns:100% }
+    .site-home #experience .ace-stop { grid-column:1; grid-row:2; width:134px; margin:auto }
+    .site-home #how .ace-stop { width:78px }
+    .site-actions > button[aria-controls=site-language]::after { left:calc(50% - 15px) }
+    .site-actions > button[aria-controls=site-language]:is(:hover,:focus-visible) svg:first-child { opacity:0 }
+    .site-logo::after { left:0 }
+  }
+  @media(max-width:389px) {
+    .exam-heading .site-outline::after { display:none }
+  }
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .site-home .exam-heading .ace-stop { width:96px; margin:-30px 0 }
+  .ace-launch a:hover svg { transform:translateY(5px) }
+  @supports (clip-path: shape(from 0% 0%, line to 100% 100%, close)) {
+    .site-detail main, .sign-main { animation:ace-open .58s cubic-bezier(.22,.74,.2,1) backwards }
+    .site-detail main:focus-within, .sign-main:focus-within { animation:none }
+    @keyframes ace-open {
+      from {
+        clip-path:shape(from 50% 0%, curve to 49% 14vh with 36% 8vh / 43% 20vh,
+          line to 47% 19vh, line to 53% 19vh, line to 51% 14vh,
+          curve to 50% 0% with 57% 20vh / 64% 8vh, close);
+      }
+      to {
+        clip-path:shape(from 50% -120%, curve to -80% 120% with -100% -50% / -100% 140%,
+          line to -100% 170%, line to 200% 170%, line to 180% 120%,
+          curve to 50% -120% with 200% 140% / 200% -50%, close);
+      }
+    }
+  }
+  @media(max-width:760px) {
+    .site-home .exam-heading .ace-stop { display:none }
+    .site-home .exam-heading { flex-wrap:wrap }
+    .site-home .exam-heading .site-outline { justify-self:end }
+    .public-site .site-actions .site-pill:has(>svg:last-child) { padding-right:10px }
+    .public-site .exam-heading .site-outline { gap:12px }
+  }
+}

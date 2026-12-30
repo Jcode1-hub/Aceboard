@@ -1,0 +1,27 @@
+.study .rail-wrap button.rail-brand{display:flex;align-items:center;width:100%;height:44px;gap:9px;padding:0 7px;font:700 23px var(--display);letter-spacing:-.055em;white-space:nowrap}
+.study .rail-brand img{border-radius:9px}
+.study .rail-brand svg{margin-left:auto;color:var(--muted)}
+.study .rail-brand:hover{background:var(--soft)}
+.study .switch i{display:none}
+.study .study-rail .account button b,.study .preview-profile b{font-weight:550;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.study .study-rail nav svg{flex:none}
+.study .welcome .ace-art{height:auto}
+@media(min-width:761px){
+ .study-shell:has(.rail-wrap.compact){grid-template-columns:68px minmax(0,1fr)}
+ .study .compact .study-rail{padding:24px 10px 16px;gap:12px;scrollbar-width:none}
+ .study .compact .study-rail :is(nav small,nav button span,.rail-brand span,.rail-brand svg,.switch b,.switch span,.appearance,.account button b,.account button span:not(.profile-face),.preview-profile b),.study .compact .study-rail>small{display:none}
+ .study .compact .study-rail button{justify-content:center;min-height:42px;padding:0;gap:0}
+ .study .compact .study-rail nav+nav{padding-top:10px;border-top:1px solid var(--line)}
+ .study .compact .study-rail :is(.account,.preview-profile){margin-top:auto}
+ .study .compact .switch i{display:block;font-style:normal}
+}
+@media(max-width:760px){
+ .study .study-rail button.rail-brand,.study .mobile-title .rail-brand svg{display:none}
+ .study .mobile-title button.rail-brand{width:auto;font-size:19px;gap:6px;padding:0}
+ .study .mobile-title button img{width:28px;height:28px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .study-shell{transition:grid-template-columns .19s ease}
+ .study .rail-brand img{transition:transform .2s ease}
+ .study .rail-brand:hover img{transform:rotate(-7deg)}
+}

@@ -1,0 +1,45 @@
+.study .prep-path {list-style:none;counter-reset:stage;padding:0 0 0 42px;margin:0}
+.study .prep-path li {counter-increment:stage;position:relative}
+.study .prep-path li:before {content:counter(stage);position:absolute;left:-42px;top:calc(50% - 14px);border-radius:50%;background:var(--tint);color:var(--accent);width:28px;height:28px;display:grid;place-items:center;font-size:14px;font-weight:650}
+.study .prep-path li[data-done=true]:before {content:"✓";color:var(--jade)}
+.study .prep-path li:not(:last-child):after {content:"";position:absolute;top:calc(50% + 14px);left:-28px;height:calc(100% - 28px);border-left:1px solid var(--line)}
+.study .prep-path .study-row>span:last-child {color:var(--accent);flex:none}
+.study.ace-float {position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:8;background:none;min-height:0}
+.study.public-site.ace-float button.ace-launch {width:52px;height:52px;padding:0;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line);border-radius:50%;box-shadow:0 6px 22px #0002}
+.study.ace-float .ace-launch .ace-mascot {display:block;object-fit:contain;height:44px}
+@media(min-width:761px){.study-main .study-inner {padding-right:max(80px,5vw)}}
+.study.ace-float .ace-launch .ace-mascot {width:45px;transition:transform .24s}
+.study.ace-float dialog {position:fixed;inset:auto 16px 16px auto;margin:0;border:1px solid var(--line);border-radius:22px;width:min(425px,calc(100vw - 32px));max-height:86dvh;background:var(--paper);color:var(--ink);box-shadow:0 12px 55px #0002;overscroll-behavior:contain}
+.ace-float dialog::backdrop {background:#08102530}
+.ace-float dialog .study-inner {padding:16px 22px}
+.ace-float .ace-close {float:right}
+.study .ace-help {max-width:700px}
+.study .ace-help .line {margin:10px 0}
+.study .ace-help p {white-space:pre-wrap;line-height:1.6}
+.study .ace-help .student-note {background:var(--soft);padding:14px 18px;border-radius:14px;margin:18px 0 12px}
+.ace-help textarea {box-sizing:border-box;width:100%;min-height:130px;resize:vertical;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+.ace-help form textarea {min-height:90px}
+.ace-help .attach-file {position:relative;display:inline-flex;align-items:center;color:var(--accent);min-height:42px;padding:0 8px;overflow:hidden}
+.ace-help .attach-file input {position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.ace-help .attach-file:focus-within {outline:2px solid currentColor}
+.ace-help .ace-shot {max-width:55%;max-height:150px}
+.study.public-site .ace-help button.recall {display:grid;width:100%;min-height:clamp(250px,40dvh,400px);grid-template-rows:auto 1fr auto;align-items:center;padding:28px;background:var(--soft);border-radius:22px;color:var(--ink);font-size:clamp(20px,2.4vw,32px);letter-spacing:-.025em;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:no-preference){
+ .study.ace-float .ace-launch:hover img {transform:translateY(-3px) rotate(9deg)}
+ .ace-float dialog[open],.recall span {animation:ace-rise .2s ease-out}
+ @keyframes ace-rise {from{opacity:0;transform:translateY(8px)}}
+}
+.study-ranks {border-collapse:collapse;width:100%;margin-top:24px;font-variant-numeric:tabular-nums}
+.study-ranks :is(th,td) {border-bottom:1px solid var(--line);padding:16px 4px;text-align:right}
+.study-ranks tr>:nth-child(2) {text-align:left;overflow-wrap:anywhere;padding-left:14px}
+.study-ranks tbody tr:first-child {color:var(--accent)}
+.study-ranks thead {font-size:14px;color:var(--muted)}
+.study .line select[aria-label="Standings"] {font:inherit;background:var(--paper);color:var(--ink);padding:10px;border:1px solid var(--line);border-radius:12px;max-width:100%}
+.study .line label:has(select) {min-width:0}
+@media(max-width:480px){.study-ranks,.study-ranks thead{font-size:13px}}
+
+.push-notice{position:fixed;z-index:50;top:calc(14px + env(safe-area-inset-top));right:14px;max-width:min(390px,90vw);padding:16px 48px 16px 18px;overflow-wrap:anywhere;border-radius:16px;background:#17243b;color:white;font:15px/1.5 system-ui;box-shadow:0 6px 25px #0002}
+.push-notice b{display:block}
+.push-notice button{position:absolute;right:0;top:0;border:0;background:none;color:white;width:44px;height:44px;font-size:22px}
+
+.ace-help .ace-mascot,.ace-launch .ace-mascot{width:50px;height:auto;max-width:100%}

@@ -1,0 +1,271 @@
+{
+  "exam": "WAEC",
+  "version": 1,
+  "provider": "Stepwise",
+  "papers": [
+    {
+      "slug": "waec-english-2023-mj-obj",
+      "subject": "English Language",
+      "year": 2023,
+      "items": [
+        {
+          "number": 2,
+          "key": "B",
+          "why": "A minor matter can escalate if ignored. Serious supplies the contrast to trivial that the sentence requires."
+        },
+        {
+          "number": 4,
+          "key": "A",
+          "why": "In a disciplinary context a sanction is a punishment. Pardoning someone excuses the offence."
+        },
+        {
+          "number": 5,
+          "key": "D",
+          "why": "Dogged support stays firm despite setbacks. Wavering support changes or weakens under pressure."
+        },
+        {
+          "number": 6,
+          "key": "A",
+          "why": "Termination brings something to an end. Its opposite is initiation, the act of starting it."
+        },
+        {
+          "number": 7,
+          "key": "B",
+          "why": "A precarious structure is unsafe. Making it secure removes the danger, whereas smoothness describes only the surface."
+        }
+      ]
+    },
+    {
+      "slug": "waec-gm-2023-mj-obj",
+      "subject": "Mathematics",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "B",
+          "why": "The numerator is 0.000241584. Division by 0.0067 gives roughly 0.036057, which rounds to 0.036."
+        },
+        {
+          "number": 2,
+          "key": "C",
+          "why": "The union has 30 − 6 = 24 students. Of these, 13 study metalwork, leaving 11 who study only woodwork."
+        },
+        {
+          "number": 3,
+          "key": "C",
+          "why": "Combine powers on the left to get 2⁴ˣ. The fifth root on the right is 2². Hence 4x = 2 and x = ½."
+        },
+        {
+          "number": 4,
+          "key": "C",
+          "why": "Isolate the cube root to get 3. Cubing both sides gives x − 3 = 27, so x = 30."
+        },
+        {
+          "number": 5,
+          "key": "B",
+          "why": "Convert to decimal first. 4 × 49 + 7 + 3 = 206. Then 206 = 125 + 3 × 25 + 5 + 1, so the base-five digits are 1311."
+        },
+        {
+          "number": 6,
+          "key": "D",
+          "why": "Combine the logs to get x(x − 8) = 9. The roots are 9 and −1. Only 9 keeps both log arguments positive."
+        },
+        {
+          "number": 7,
+          "key": "C",
+          "why": "Each person has aged seven years, so their combined age now is 76 + 14 = 90. The son has one of five equal shares, or 18 years."
+        }
+      ]
+    },
+    {
+      "slug": "waec-physics-2023-mj-obj",
+      "subject": "Physics",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "C",
+          "why": "A hygrometer measures moisture in air. A hydrometer measures relative density of liquids."
+        },
+        {
+          "number": 2,
+          "key": "B",
+          "why": "The iris changes the size of the pupil and controls the amount of light entering the eye, just as a diaphragm controls aperture."
+        },
+        {
+          "number": 3,
+          "key": "A",
+          "why": "The increase is 5.1 eV. Convert to joules and divide by Planck’s constant to get (5.1 × 1.6 × 10⁻¹⁹)/(6.6 × 10⁻³⁴) ≈ 1.24 × 10¹⁵ Hz."
+        },
+        {
+          "number": 4,
+          "key": "A",
+          "why": "From rest, v² = 2gH. Substitution gives H = 25/20 = 1.25 m. The mass cancels."
+        },
+        {
+          "number": 5,
+          "key": "C",
+          "why": "Melting and evaporation absorb energy. Freezing and condensation release it, so only the fourth statement reverses the direction."
+        },
+        {
+          "number": 6,
+          "key": "C",
+          "why": "Frequency sets pitch. More vibrations each second raise pitch, while amplitude mainly affects loudness."
+        },
+        {
+          "number": 8,
+          "key": "C",
+          "why": "Set magnetic force equal to centripetal force, Bqv = mv²/r. Cancelling v and rearranging leaves v = Bqr/m."
+        }
+      ]
+    },
+    {
+      "slug": "waec-chemistry-2024-mj-obj",
+      "subject": "Chemistry",
+      "year": 2024,
+      "items": [
+        {
+          "number": 1,
+          "key": "B",
+          "why": "Hydrogen is less dense than air. As it rises into an inverted container it pushes air down and out."
+        },
+        {
+          "number": 3,
+          "key": "B",
+          "why": "Chemistry investigates composition, properties and reactions. A change that creates new substances is a chemical transformation."
+        },
+        {
+          "number": 4,
+          "key": "D",
+          "why": "Hund’s rule requires separate orbitals of equal energy to fill singly before pairing. Two 2p electrons should occupy separate orbitals."
+        },
+        {
+          "number": 5,
+          "key": "B",
+          "why": "Use charge balance. Two sodium ions give +2 and seven oxygens give −14. The two chromium atoms supply +12, or +6 each."
+        },
+        {
+          "number": 7,
+          "key": "C",
+          "why": "In an alkaline solution red litmus turns blue. Acids produce the reverse change."
+        },
+        {
+          "number": 8,
+          "key": "C",
+          "why": "Excess acidified dichromate oxidises a primary alcohol through the aldehyde stage to a carboxylic acid. Ethanol therefore gives ethanoic acid."
+        }
+      ]
+    },
+    {
+      "slug": "waec-biology-2023-mj-obj",
+      "subject": "Biology",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "C",
+          "why": "Homeostasis uses feedback to keep conditions such as temperature and water balance within narrow limits."
+        },
+        {
+          "number": 10,
+          "key": "D",
+          "why": "Osmosis moves water across a partially permeable membrane towards lower water potential. Water can enter root cortex cells this way."
+        },
+        {
+          "number": 11,
+          "key": "D",
+          "why": "Plant meristems retain dividing cells, so roots and shoots can keep growing throughout life."
+        },
+        {
+          "number": 14,
+          "key": "D",
+          "why": "Blood passes from the right atrium through the tricuspid valve into the right ventricle. The left side has the mitral valve."
+        },
+        {
+          "number": 18,
+          "key": "B",
+          "why": "Uneven curvature gives different focal points along different axes. This produces the blurred or distorted vision of astigmatism."
+        },
+        {
+          "number": 19,
+          "key": "B",
+          "why": "The androecium consists of the male organs of a flower. Each stamen includes a filament and an anther."
+        }
+      ]
+    },
+    {
+      "slug": "waec-economics-2023-mj-obj",
+      "subject": "Economics",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "B",
+          "why": "Limited resources force choices between competing wants. Giving up the next best use creates an opportunity cost."
+        },
+        {
+          "number": 2,
+          "key": "A",
+          "why": "Storage provides a service by making goods available later. Services belong to the tertiary sector."
+        },
+        {
+          "number": 3,
+          "key": "A",
+          "why": "Equipment survives repeated production cycles and is fixed capital. Fuel and wage funds are used up or replenished during production."
+        },
+        {
+          "number": 4,
+          "key": "D",
+          "why": "Every system must decide what to produce, how and for whom. These decisions allocate limited resources among competing uses."
+        },
+        {
+          "number": 6,
+          "key": "C",
+          "why": "Demand for an input follows demand for what it helps produce. For instance, a rise in bread sales can raise demand for flour."
+        },
+        {
+          "number": 7,
+          "key": "D",
+          "why": "The quantity demanded does not change as price rises. Its percentage change is zero, so price elasticity is zero."
+        }
+      ]
+    },
+    {
+      "slug": "waec-government-2023-mj-obj",
+      "subject": "Government",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "C",
+          "why": "Regular elections renew the mandate to govern and give voters a peaceful way to replace leaders."
+        },
+        {
+          "number": 3,
+          "key": "A",
+          "why": "A republic treats leadership as a public office rather than an inherited entitlement."
+        },
+        {
+          "number": 4,
+          "key": "B",
+          "why": "The state includes territory, people, sovereignty and the institutions of government. Governments can change while the state continues."
+        },
+        {
+          "number": 5,
+          "key": "B",
+          "why": "Shared political values and attitudes constitute political culture. Socialisation describes how people acquire them."
+        },
+        {
+          "number": 6,
+          "key": "C",
+          "why": "Acquiring political knowledge and attitudes through family, school and society is political socialisation."
+        },
+        {
+          "number": 7,
+          "key": "D",
+          "why": "The political system determines how power is constrained and whether officials can be held to the law."
+        }
+      ]
+    }
+  ]
+}

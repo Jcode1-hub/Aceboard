@@ -13,14 +13,25 @@
     "test:platform-foundation": "node scripts/test-platform-foundation.js",
     "test:starter-content": "node scripts/test-starter-content.js",
     "test:content-review": "node scripts/test-content-review.js",
+    "test:public-pages": "node scripts/test-public-pages.js",
+    "test:public-exams": "node scripts/test-public-exams.js",
+    "test:sat-journey": "node scripts/test-sat-journey.js",
+    "sat:bank": "node scripts/sat-bank.js",
+    "test:guest-setup": "node scripts/test-guest-setup.js",
     "test:personalization": "node scripts/test-personalization.js",
-    "content:import": "node scripts/dry-run-content-import.js"
+    "content:import": "node scripts/dry-run-content-import.js",
+    "content:import:sat-pdf": "node scripts/import-sat-paper-tests.js"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "6.0.0",
+    "@fontsource-variable/instrument-sans": "6.0.0",
+    "@fontsource/instrument-serif": "6.0.0",
+    "firebase": "^10.12.0",
+    "katex": "^0.16.47",
+    "pdfjs-dist": "^3.11.174",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "firebase": "^10.12.0",
-    "pdfjs-dist": "^3.11.174"
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.1",

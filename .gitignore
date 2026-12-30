@@ -69,3 +69,8 @@ node_modules/
 .dataconnect
 .vercel
 .env*
+
+# Keep local provider logs, private content and Vite output out of releases.
+/loginlink.txt
+/content/acquisitions/
+/dist/

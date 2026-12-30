@@ -1,0 +1,16 @@
+# Build the Vite app and api/ from source. Keep private review data local.
+.env*
+.firebase/
+dist/
+node_modules/
+content/acquisitions/
+loginlink.txt
+*.cjs
+scripts/
+tests/
+docs/
+functions/
+firebase.json
+firestore.rules
+.firebaserc
+*.log

@@ -3,7 +3,7 @@
  * retaining the ID so saved attempts, bookmarks, and reports still resolve.
  *
  * @typedef {"mcq"|"multipleSelect"|"numeric"|"gridIn"|"shortAnswer"|"constructedResponse"|"matching"|"trueFalse"|"essay"} QuestionType
- * @typedef {"official"|"licensed"|"aceboard-original"|"ai-generated"|"ai-assisted-human-authored"|"imported-with-permission"|"legacy-unverified"} ProvenanceKind
+ * @typedef {"official"|"licensed"|"aceboard-original"|"ai-generated"|"ai-assisted-human-authored"|"imported-with-permission"|"public-reference"|"legacy-unverified"} ProvenanceKind
  * @typedef {Object} QuestionProvenance
  * @property {ProvenanceKind} kind
  * @property {string} [sourceId]
@@ -70,6 +70,7 @@ export const QUESTION_TYPES = Object.freeze([
 ]);
 
 export const PROVENANCE_KINDS = Object.freeze([
+  "public-reference",
   "official",
   "licensed",
   "aceboard-original",

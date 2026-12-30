@@ -1,0 +1,296 @@
+{
+  "exam": "JAMB",
+  "version": 1,
+  "provider": "Stepwise",
+  "papers": [
+    {
+      "slug": "jamb-english-2023-utme",
+      "subject": "Use of English",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "A",
+          "why": "An aversion makes you want to avoid something. A preference would draw you towards it."
+        },
+        {
+          "number": 2,
+          "key": "C",
+          "why": "Nightfall creates urgency. To hasten is to move more quickly."
+        },
+        {
+          "number": 4,
+          "key": "A",
+          "why": "Someone sceptical questions whether a story is true. Confusion concerns understanding it."
+        },
+        {
+          "number": 5,
+          "key": "A",
+          "why": "Ask whether the team can manage without that person. If it cannot, the person is essential."
+        },
+        {
+          "number": 6,
+          "key": "C",
+          "why": "Repugnant describes something deeply offensive. That explains the call to repeal the rules."
+        },
+        {
+          "number": 7,
+          "key": "D",
+          "why": "Once the decision is made, the boss refuses to bend. That is being unyielding."
+        },
+        {
+          "number": 8,
+          "key": "C",
+          "why": "To emulate a good example is to copy it. Merely displaying a behaviour does not imply following a model."
+        }
+      ]
+    },
+    {
+      "slug": "jamb-2017-utme",
+      "subject": "Mathematics",
+      "year": 2017,
+      "items": [
+        {
+          "number": 1,
+          "key": "D",
+          "why": "Integrating gives x² − 3x + C. At x = 0 the variable terms vanish, so C = 3."
+        },
+        {
+          "number": 2,
+          "key": "C",
+          "why": "Multiplication gives P² with rows (1, 2) and (−6, −3). Subtracting 2P gives −3I. Adding 4I leaves I."
+        },
+        {
+          "number": 3,
+          "key": "C",
+          "why": "The slopes are a/2 and −1/4. Their product must equal −1, so −a/8 = −1 and a = 8."
+        },
+        {
+          "number": 4,
+          "key": "D",
+          "why": "The mean is 48/6 = 8. The absolute deviations sum to 1 + 5 + 6 + 1 + 1 + 0 = 14. Divide by 6 to get 2⅓."
+        },
+        {
+          "number": 6,
+          "key": "B",
+          "why": "At θ = π the cosine reaches −1. The denominator is then as small as possible, so the maximum is 4/4 = 1."
+        },
+        {
+          "number": 12,
+          "key": "C",
+          "why": "Joining the centre to the vertices forms six equilateral triangles. The radius is 7 cm, so 2πr = 44 cm."
+        },
+        {
+          "number": 13,
+          "key": "C",
+          "why": "Opposite divided by adjacent gives tan θ = 5√3/5 = √3. The acute angle is 60°."
+        },
+        {
+          "number": 15,
+          "key": "A",
+          "why": "There are 40 non-gold medals out of 70. Reducing 40/70 gives 4/7."
+        },
+        {
+          "number": 16,
+          "key": "D",
+          "why": "The factors are (x + 2)(x + 1)(x − 3). Multiplication cancels the squared term and gives x³ − 7x − 6."
+        }
+      ]
+    },
+    {
+      "slug": "jamb-physics-2023-utme",
+      "subject": "Physics",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "C",
+          "why": "Mechanics studies motion and its causes. Dynamics is the part that connects forces to acceleration."
+        },
+        {
+          "number": 2,
+          "key": "C",
+          "why": "Net work equals the change in kinetic energy. Compute ½ × 1200 × (15² − 10²) = 75,000 J."
+        },
+        {
+          "number": 3,
+          "key": "D",
+          "why": "A split-ring commutator reverses the external connections each half turn, giving a unidirectional output. Slip rings keep the output alternating."
+        },
+        {
+          "number": 4,
+          "key": "D",
+          "why": "Use λ = ln(2)/half-life. Dividing 0.693 by 12 gives about 0.05775 per day."
+        },
+        {
+          "number": 5,
+          "key": "C",
+          "why": "A pyrometer infers temperature from emitted radiation and can work without touching a hot surface."
+        },
+        {
+          "number": 6,
+          "key": "C",
+          "why": "When an electron is excited into the conduction band it leaves one hole. In an intrinsic material the two populations balance."
+        },
+        {
+          "number": 7,
+          "key": "A",
+          "why": "In equal 10 s intervals the distance increases by aΔt² = 400 m. Add this to the first 250 m to get 650 m."
+        },
+        {
+          "number": 8,
+          "key": "D",
+          "why": "The total resistance is 6 Ω, giving 4 A. Only the external resistor contributes to the terminal voltage, so V = 4 × 5 = 20 V."
+        }
+      ]
+    },
+    {
+      "slug": "jamb-chemistry-2023-utme",
+      "subject": "Chemistry",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "C",
+          "why": "Balance the reaction as 2Na + 2H₂O → 2NaOH + H₂. The metal displaces hydrogen from water."
+        },
+        {
+          "number": 2,
+          "key": "D",
+          "why": "Chlorine boils at about −34 °C at atmospheric pressure. Room temperature is well above that point."
+        },
+        {
+          "number": 3,
+          "key": "B",
+          "why": "Three bonding regions spread out at 120° in one plane. With no lone pairs the molecular shape is trigonal planar."
+        },
+        {
+          "number": 4,
+          "key": "A",
+          "why": "Proton count fixes the element. Changing only the neutron count changes its mass number and produces another isotope."
+        },
+        {
+          "number": 7,
+          "key": "C",
+          "why": "A porous filter traps suspended particles while water passes through. Disinfection targets microbes instead."
+        },
+        {
+          "number": 8,
+          "key": "B",
+          "why": "Seven electrons occupy the outer shell. Gaining one completes the octet, so the valency is one."
+        },
+        {
+          "number": 9,
+          "key": "D",
+          "why": "Anhydrous cobalt chloride is blue. Hydration forms a pink complex, which is why the paper detects water."
+        }
+      ]
+    },
+    {
+      "slug": "jamb-biology-2023-utme",
+      "subject": "Biology",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "C",
+          "why": "Kidneys filter blood and excrete urea, excess salts and water in urine. Lungs mainly remove carbon dioxide."
+        },
+        {
+          "number": 2,
+          "key": "C",
+          "why": "The body needs carbohydrates in relatively large quantities for energy. That puts them among the macronutrients."
+        },
+        {
+          "number": 3,
+          "key": "B",
+          "why": "In myopia distant rays focus in front of the retina. A diverging lens shifts the focus back."
+        },
+        {
+          "number": 4,
+          "key": "D",
+          "why": "Germination starts with renewed growth of the embryo. The young plant initially uses stored food before photosynthesis begins."
+        },
+        {
+          "number": 6,
+          "key": "B",
+          "why": "New plants can grow from stems, roots or leaves without gamete fusion. This is vegetative propagation."
+        },
+        {
+          "number": 7,
+          "key": "B",
+          "why": "Trace the water from the roots up the stem through xylem vessels. Phloem mainly carries sugars."
+        }
+      ]
+    },
+    {
+      "slug": "jamb-economics-2023-utme",
+      "subject": "Economics",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "A",
+          "why": "Induction moves from particular observations to a general rule. Deduction goes in the reverse direction."
+        },
+        {
+          "number": 2,
+          "key": "A",
+          "why": "Higher production costs reduce supply at each price. This puts upward pressure on prices even without extra demand."
+        },
+        {
+          "number": 7,
+          "key": "C",
+          "why": "Average product equals total output divided by labour. Reverse this calculation to get 30 × 40 = 1,200 tonnes."
+        },
+        {
+          "number": 8,
+          "key": "B",
+          "why": "An owner can exclude other users, and one person consuming a unit leaves less for others. These are excludability and rivalry."
+        },
+        {
+          "number": 9,
+          "key": "A",
+          "why": "Divide output by the labour time used to produce it. This measures productivity rather than the size of the workforce."
+        },
+        {
+          "number": 10,
+          "key": "C",
+          "why": "Demand requires willingness and purchasing power. A wish alone leaves out the ability to pay."
+        }
+      ]
+    },
+    {
+      "slug": "jamb-government-2020-utme",
+      "subject": "Government",
+      "year": 2020,
+      "items": [
+        {
+          "number": 3,
+          "key": "B",
+          "why": "A totalitarian regime seeks control over private beliefs and public life, making independent religious practice vulnerable."
+        },
+        {
+          "number": 4,
+          "key": "D",
+          "why": "Families, schools and peers transmit political attitudes over time. That learning process is political socialisation."
+        },
+        {
+          "number": 5,
+          "key": "B",
+          "why": "In a referendum voters decide an issue directly. A by-election chooses a representative for a vacant seat."
+        },
+        {
+          "number": 6,
+          "key": "A",
+          "why": "In a presidential system the executive normally serves a fixed term. Impeachment provides a constitutional removal process for misconduct."
+        },
+        {
+          "number": 7,
+          "key": "B",
+          "why": "A monarch whose authority faces no constitutional limits rules absolutely. A constitutional monarch faces legal restraints."
+        }
+      ]
+    }
+  ]
+}

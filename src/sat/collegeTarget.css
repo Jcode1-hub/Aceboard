@@ -1,0 +1,14 @@
+.public-site .college-target {max-width:530px;width:100%;margin:14px 0 20px;text-align:left}
+.college-target strong {display:flex;gap:9px;align-items:center}
+.college-target svg {color:var(--accent)}
+.public-site .college-target input[type=search] {border:1px solid var(--line);background:var(--paper);border-radius:12px;width:100%;margin:10px 0;padding:13px}
+.public-site .college-target .school-matches {display:flex;gap:7px;flex-wrap:wrap;max-height:180px;overflow:auto}
+.public-site .college-target button {font-size:14px;border:1px solid var(--line);border-radius:11px;min-height:40px;padding:8px 12px;background:var(--paper)}
+.public-site .college-target button:hover {border-color:var(--accent)}
+.college-target .chosen-school {margin-top:10px;border-radius:16px;padding:14px 18px;border:1px solid var(--accent);background:var(--tint)}
+.college-target .chosen-school>div {display:flex;justify-content:space-between;align-items:center}
+.public-site .college-target .chosen-school p {margin:5px 0;color:var(--ink)}
+.public-site .college-target .chosen-school small {display:block;color:var(--muted);font-size:14px;margin-bottom:6px}
+.public-site .college-target .chosen-school a {color:var(--accent);font-size:14px;margin:10px 8px;display:inline-block}
+@media(prefers-reduced-motion:no-preference){.chosen-school {animation:target-in .25s ease-out}}
+@keyframes target-in {from{opacity:0;transform:translateY(6px)}}

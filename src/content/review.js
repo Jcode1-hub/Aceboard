@@ -1,6 +1,6 @@
 import { CONTENT_SOURCES_BY_ID } from "./sources.js";
 import { assessQuestionPublication } from "./validation.js";
-import { RELEASE_QUESTION_IDS } from "./exams/aceboard-original-starter.js";
+import { RELEASE_QUESTION_IDS } from "./catalog.js";
 
 function reviewFields(question) {
   return [question.id, question.exam, question.examVersion, question.year || "", question.subject, question.topic,

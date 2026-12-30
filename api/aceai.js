@@ -3,7 +3,12 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { message, context } = req.body || {};
+  const { message, context, image } = req.body || {};
+  const prefix = "data:image/jpeg;base64,";
+  if (image != null && (typeof image !== "string" || image.length > 3000000 ||
+      !image.startsWith(prefix + "/9j/") || !/^[A-Za-z0-9+/]+=*$/.test(image.slice(prefix.length)))) {
+    return res.status(400).json({ error: "Invalid image" });
+  }
 
   if (!message || typeof message !== "string") {
     return res.status(400).json({ error: "Missing message" });
@@ -32,7 +37,10 @@ ${context ? `Context about this student: ${context}` : ""}`;
           contents: [
             {
               role: "user",
-              parts: [{ text: `${systemPrompt}\n\nStudent's message: ${message}` }],
+              parts: [
+                { text: `${systemPrompt}\n\nStudent's message: ${message}` },
+                ...(image ? [{ inlineData: { mimeType: "image/jpeg", data: image.slice(prefix.length) } }] : []),
+              ],
             },
           ],
           generationConfig: {
@@ -44,8 +52,7 @@ ${context ? `Context about this student: ${context}` : ""}`;
     );
 
     if (!response.ok) {
-      const errText = await response.text();
-      console.error("Gemini API error:", errText);
+      console.error("Gemini API error:", response.status);
       return res.status(502).json({ error: "AI service error, try again" });
     }
 
@@ -54,7 +61,7 @@ ${context ? `Context about this student: ${context}` : ""}`;
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
       "Sorry, I couldn't generate a response. Try rephrasing your question.";
 
-    return res.status(200).json({ reply });
+    return res.status(200).json({ reply, imageAccepted: Boolean(image) });
   } catch (err) {
     console.error("aceai handler error:", err);
     return res.status(500).json({ error: "Something went wrong" });

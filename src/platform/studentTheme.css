@@ -1,0 +1,81 @@
+.study-shell .study-existing {min-height:100dvh}
+.study-existing .ab-page {
+  --ink:inherit;--line:inherit;--muted:inherit;--blue:var(--accent);
+  min-height:inherit;max-width:1050px;margin:auto;background:var(--paper);color:var(--ink);
+  font:inherit;padding:clamp(32px,5vw,75px) clamp(20px,5vw,75px) 106px;
+}
+@media(min-width:761px){.study-existing .ab-page {padding-right:max(80px,5vw)}}
+.study-existing .ab-page .ab-subpage-hero {margin:0 0 28px;padding:0 0 25px;gap:18px;align-items:start;flex-wrap:wrap}
+.study-existing .ab-page :is(h1,h2,h3,strong,b,legend,summary,label,.ab-topic-main,.ab-panel,.ab-progress-subject,.ab-question-card,.ab-aside-card,.ab-quick-check,.ab-search-result,.ab-topic-row,.ab-empty-state) {color:var(--ink);font-family:var(--display)}
+.study-existing .ab-page :is(h1,h2,h3) {line-height:1.1;letter-spacing:-.045em;font-weight:600}
+.study-existing .ab-page h1 {margin:10px 0 16px;font-size:clamp(34px,3.6vw,56px)}
+.study-existing .ab-page h2 {margin:14px 0;font-size:clamp(21px,2vw,29px)}
+.study-existing .ab-page h3 {font-size:19px}
+.study-existing .ab-page :is(p,small,.ab-topic-time,.ab-breadcrumb,.ab-question-meta,.ab-topic-state,.ab-topic-index,.ab-topic-main span,.ab-progress-summary article span,.ab-progress-subject span,.ab-status-line,.ab-lesson-description,.ab-objectives li,.ab-topic-row time) {color:var(--muted);font-family:inherit}
+.study-existing .ab-page :is(p,li,legend) {font-size:16px;line-height:1.58}
+.study-existing .ab-page :is(.ab-eyebrow,.ab-text-button,.ab-back-link,.ab-link,.ab-topic-arrow,.ab-pip,.ab-question-actions button,.ab-more-link,.ab-review-summary strong) {color:var(--accent)}
+.study-existing .ab-page .ab-eyebrow {font:700 12px var(--display);letter-spacing:.1em}
+.study-existing .ab-page :is(section,article,fieldset,header,details,[class^="ab-"],label) {border-color:var(--line);box-shadow:none}
+.study-existing .ab-page :is(.ab-panel,.ab-progress-subject,.ab-question-card,.ab-aside-card,.ab-quick-check,.ab-challenge-question,.ab-search-result,.ab-review-body blockquote,.ab-review-summary article,.ab-review-metadata div,.ab-more-link) {background:var(--paper);border-radius:16px}
+.study-existing .ab-page :is(.ab-empty-state,.ab-search-box,.ab-example,.ab-topic-row:hover,.ab-review-switch,.ab-challenge-review,.ab-challenge-question>label:hover,.ab-challenge-date,.ab-review-confirm,.ab-review-explanation,.ab-progress-track) {background:var(--soft);color:var(--ink)}
+.study-existing .ab-page :is(.ab-empty-state,.ab-example,.ab-challenge-review,.ab-question-card,.ab-quick-check) {padding:clamp(16px,3vw,30px)}
+.study-existing .ab-page :is(.ab-review-notice,.ab-check-feedback,.ab-challenge-error,.ab-challenge-note,.ab-pip,.ab-review-notes,.ab-review-success,.ab-review-badge) {background:var(--tint);color:var(--ink)}
+.study-existing .ab-page :is(input:not([type=radio],[type=checkbox]),textarea,select,.ab-button-light,.ab-filter-pill,.ab-review-switch button) {background:var(--paper);color:var(--ink);border-color:var(--line);font:inherit;min-height:42px}
+.study-existing .ab-page .ab-search-box input {background:none}
+.study-existing .ab-page :is(.ab-button,.ab-filter-pill,.ab-text-button,.ab-review-switch button,.ab-back-link) {font:600 15px var(--display);padding:10px 14px;border-radius:24px}
+.study-existing .ab-page :is(.ab-button-dark,.ab-filter-pill.is-active,.ab-review-switch button.is-active) {background:var(--ink);color:var(--paper)}
+.study-existing .ab-page .ab-progress-track span {background:var(--accent)}
+.study-existing .ab-page :is(button,input,select):focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+.study-existing .ab-page button:enabled:hover {border-color:var(--accent);color:var(--accent);background:var(--tint)}
+.study-existing .ab-page .ab-challenge-question label:has(input:checked) {background:var(--tint);border-color:var(--accent)}
+.study-existing .ab-page .ab-topic-main strong {font-size:17px}
+.study-existing .ab-page .ab-objectives ul {padding-left:22px}
+.study-existing .ab-page .ab-subpage-controls {min-width:0;max-width:100%}
+.study-existing .ab-page .ab-progress-summary strong {font-size:clamp(24px,3vw,40px)}
+.study-existing .ab-page .ab-empty-state p {margin:12px auto 18px}
+.study-existing .ab-page .ab-progress-summary {gap:12px}
+.study-existing .ab-page .ab-empty-state button {margin:4px}
+.study-existing .ab-page .ab-lesson-content p {margin-block:12px}
+.study-existing .ab-page .ab-lesson-content ul {padding-left:22px}
+.study-existing .ab-page .ab-topic-list {margin-top:18px}
+.study-existing .ab-page .ab-challenge-question {min-width:0}
+.study-existing .ab-page .ab-challenge-question label {min-height:44px}
+.study-existing .ab-page .ab-challenge-question input {accent-color:var(--accent)}
+.study-existing .ab-page .ab-challenge-run-head {position:sticky;top:0;z-index:2;background:var(--paper);padding-block:12px}
+@media(max-width:760px) {
+ .study-existing .ab-page .ab-challenge-run-head {top:58px}
+ .study-existing .ab-page :is(.ab-subpage-controls,.ab-question-filters,.ab-lesson-layout,.ab-progress-summary) {display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+ .study-existing .ab-page :is(.ab-input,.ab-select,.ab-topic-list,.ab-lesson-content,.ab-lesson-aside) {width:100%;min-width:0}
+ .study-existing .ab-page :is(.ab-topic-time,.ab-topic-arrow) {display:none}
+}
+
+.study-existing .ab-page h1 em {font-style:italic;color:var(--accent)}
+.study-existing .ab-page .ab-syllabus-count {font-size:14px;color:var(--muted);flex-wrap:wrap}
+.study-existing .ab-page .ab-syllabus-count strong:first-child {margin-left:0}
+.study-existing .ab-page .ab-subject-filter {flex-wrap:wrap;overflow:visible;padding:12px 0}
+.study-existing .ab-page button.ab-topic-row {gap:14px;border-radius:0;border-bottom:1px solid var(--line);padding:18px 4px}
+.study-existing .ab-page .ab-topic-main {gap:6px}
+.study-existing .ab-page .ab-topic-main strong {line-height:1.3}
+.study-existing .ab-page :is(.ab-topic-main small,.ab-topic-index,.ab-topic-time,.ab-progress-summary article span:last-child,.ab-progress-subject div span,.ab-challenge-event small) {font-size:14px;line-height:1.4;color:var(--muted)}
+.study-existing .ab-page :is(.ab-search-box,.ab-filter-pill,.ab-button-light,.ab-review-switch,.ab-input,.ab-select) {border:1px solid var(--line)}
+.study-existing .ab-page .ab-filter-pill.is-active {border-color:var(--ink)}
+.study-existing .ab-page .ab-progress-summary article {gap:8px}
+.study-existing .ab-page .ab-progress-subject .ab-progress-track span {background:var(--accent)}
+.study-existing .ab-page .ab-subpage-hero p {max-width:56ch}
+.study-existing .ab-page .ab-topic-state.is-mastered {color:var(--jade)}
+@media(max-width:760px) {
+ .study-existing .ab-page button.ab-topic-row {grid-template-columns:22px minmax(0,1fr);gap:10px}
+ .study-existing .ab-page .ab-topic-index {display:none}
+ .study-existing .ab-page .ab-review-switch {display:flex;flex-wrap:wrap;width:100%}
+ .study-existing .ab-page .ab-review-switch button {flex:1;font-size:14px;padding:8px}
+ .study-existing .ab-page .ab-progress-summary {grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-block:1px solid var(--line)}
+ .study-existing .ab-page .ab-progress-summary article {padding:15px 2px;border:0}
+ .study-existing .ab-page .ab-progress-summary article span:last-child {display:none}
+ .study-existing .ab-page .ab-progress-summary article .ab-eyebrow {font-size:11px;letter-spacing:.04em}
+ .study .rail-wrap .study-mobile {background:var(--paper)}
+ .study-shell .study.ace-float {bottom:calc(10px + env(safe-area-inset-bottom));right:10px}
+ .study-shell .study.ace-float button.ace-launch {width:46px;height:46px}
+ .study-existing .ab-page button.ab-topic-row {padding-right:40px}
+ .study-shell:has(.study-rail.expanded) .ace-float {display:none}
+ .study.public-site.ace-float button.ace-launch img {width:38px;height:38px}
+}

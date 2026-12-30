@@ -1,0 +1,30 @@
+.utme .metrics.result-dials>div{display:flex;align-items:center;flex-direction:column;gap:5px;border:1px solid var(--line);background:var(--soft)}
+.result-dials .dial{display:grid;place-items:center;background:conic-gradient(var(--tone) var(--filled),var(--line) 0);border-radius:50%;width:clamp(62px,9vw,93px);aspect-ratio:1}
+.result-dials .dial span{display:grid;place-items:center;border-radius:50%;background:var(--soft);width:82%;height:82%;font:650 15px var(--display)}
+.utme .score-coach{display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;background:var(--tint);font-size:15px;margin-block:18px}
+.score-coach svg{flex:none}
+.study .score-coach p{margin:4px 0}
+.utme .score-method summary{color:var(--accent)}
+.utme .slip{margin:16px 0 26px}
+.slip>div{display:grid;grid-template-columns:minmax(95px,27%) 1fr;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.slip dt{color:var(--muted)}
+.slip dd{margin:0;font-weight:550}
+.utme .score-plot{border:1px solid var(--line);border-radius:16px;text-align:center;background:var(--paper);padding:16px 12px;margin:14px 0;font-size:14px}
+.score-plot figcaption{text-align:left;font-weight:600}
+.utme .score-plot svg{margin:0 auto;width:100%;max-width:740px;display:block;overflow:visible}
+.score-plot text{fill:var(--muted);font:15px var(--display)}
+.study.public-site .score-plot input[type=range]{width:80%;max-width:620px;display:block;margin:10px auto 14px;background:none;border:none;padding:0}
+.plot-legend{display:flex;justify-content:center;align-items:center;gap:8px 14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.plot-legend i{display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:50%}
+.utme .score-scroll{overflow:auto;margin:14px 0 30px}
+.utme .score-scroll table{border-collapse:collapse;width:100%;font-size:14px}
+.utme .score-scroll :is(th,td){padding:12px 10px;white-space:nowrap;text-align:right;border-bottom:1px solid var(--line)}
+.utme .score-scroll tr th:first-child{text-align:left;padding-left:0}
+@media(max-width:550px){
+ .score-plot text{font-size:19px}
+ .utme .metrics.result-dials small{font-size:11px}
+ .result-dials .dial span{font-size:12px}
+ .study .utme .score-plot{padding-inline:6px}
+ .utme .score-coach{align-items:flex-start}
+ .score-coach svg{width:40px}
+}

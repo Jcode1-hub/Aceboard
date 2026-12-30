@@ -1,0 +1,228 @@
+[
+  {
+    "id": "word",
+    "subject": "Reading and Writing",
+    "domain": "Craft and Structure",
+    "skill": "Words in context",
+    "title": "Predict before you read the choices.",
+    "explanation": "Cover the options. Replace the blank with a plain phrase that fits the clues. Then test meaning and tone together. A word may fit the subject but reverse the claim.",
+    "example": "The new rule was meant to curb noise, and complaints fell.",
+    "solution": "Complaints fell, so the intended change was downward. Substitute “reduce” for curb. A curb can also be an edge, but a noun cannot do that job here."
+  },
+  {
+    "id": "structure",
+    "subject": "Reading and Writing",
+    "domain": "Craft and Structure",
+    "skill": "Text structure and purpose",
+    "title": "Name the job of a sentence.",
+    "explanation": "Summarize the claim before the sentence, then ask what changes after it. A detail can illustrate, challenge or qualify a claim. Look for a verb that describes that relationship.",
+    "example": "Everyone called the square empty. At dawn it held three chess games.",
+    "solution": "The first sentence reports a reputation. The dawn scene provides a counterexample. Choose “challenges a perception” over “describes a location.”"
+  },
+  {
+    "id": "pair",
+    "subject": "Reading and Writing",
+    "domain": "Craft and Structure",
+    "skill": "Cross-text connections",
+    "title": "Separate the observation from the interpretation.",
+    "explanation": "Write a short claim for each writer. Mark shared evidence, then compare the explanations. A writer who proposes a different cause may still accept the original observation.",
+    "example": "One writer attributes full trains to cheaper fares. Another points to a bridge closure.",
+    "solution": "Both accept crowding. Only the cause is disputed. The second offers an alternative, without proving fares irrelevant."
+  },
+  {
+    "id": "main",
+    "subject": "Reading and Writing",
+    "domain": "Information and Ideas",
+    "skill": "Central ideas and details",
+    "title": "Capture the whole passage in one statement.",
+    "explanation": "Identify the subject and what the author says about it. A strong summary covers the beginning and the ending. A true detail may be too narrow to serve as the main idea.",
+    "example": "A shed once held tools. Neighbours installed desks. Now the shed hosts language classes.",
+    "solution": "Tools and desks are details. The through line is a change of use, from storage to teaching."
+  },
+  {
+    "id": "infer",
+    "subject": "Reading and Writing",
+    "domain": "Information and Ideas",
+    "skill": "Inferences",
+    "title": "Choose the smallest conclusion the evidence supports.",
+    "explanation": "Underline the observation and identify its limits in time, population and certainty. Try to find a possible case where the answer fails. Absolute words require unusually strong support.",
+    "example": "Twenty volunteers chose a quiet room over a busy one for reading.",
+    "solution": "You know this group’s preference in that setting. You cannot conclude that silence improves everyone’s reading scores, because no scores were measured."
+  },
+  {
+    "id": "evidence",
+    "subject": "Reading and Writing",
+    "domain": "Information and Ideas",
+    "skill": "Command of textual evidence",
+    "title": "Test a proposed cause against an alternative.",
+    "explanation": "State what would change if the hypothesis were true. Look for a comparison that varies the suspected cause and holds competing explanations steady. A related fact alone cannot distinguish explanations.",
+    "example": "Does a lid slow cooling? Compare two identical cups at the same starting temperature.",
+    "solution": "Cover only one cup. Measure both after ten minutes. A warmer covered cup supports the claim. Comparing cups of different sizes introduces another cause."
+  },
+  {
+    "id": "data",
+    "subject": "Reading and Writing",
+    "domain": "Information and Ideas",
+    "skill": "Command of quantitative evidence",
+    "title": "Read values in the right units.",
+    "explanation": "Read the heading and identify the denominator. For a change, subtract the initial value. For percent change, divide that difference by the initial value. Check both halves of any comparison.",
+    "example": "A rose from 20 to 30. B rose from 100 to 120.",
+    "solution": "B gained more units, 20 versus 10. But A grew 10/20 = 50%, while B grew 20/100 = 20%. The wording determines which comparison matters."
+  },
+  {
+    "id": "boundary",
+    "subject": "Reading and Writing",
+    "domain": "Standard English Conventions",
+    "skill": "Boundaries",
+    "title": "Find the clauses before choosing punctuation.",
+    "explanation": "A complete clause has a subject and a finite verb and can stand alone. Join two such clauses with a period, a semicolon or a comma plus a coordinating conjunction. Use a colon after a complete thought to introduce an explanation.",
+    "example": "The alarm rang, nobody moved.",
+    "solution": "Both sides are complete. A comma alone splices them. Write “The alarm rang, but nobody moved.” The conjunction also signals the surprise."
+  },
+  {
+    "id": "form",
+    "subject": "Reading and Writing",
+    "domain": "Standard English Conventions",
+    "skill": "Form, structure and sense",
+    "title": "Find the word controlling each grammatical choice.",
+    "explanation": "Strip away interrupting phrases. Match subject and verb, then restore modifiers. An opening action must describe the next subject. Items in a list should use the same grammatical form.",
+    "example": "The box of spare keys sits near the desk.",
+    "solution": "Remove “of spare keys”. The box sits. A nearby plural noun can distract you from the singular subject."
+  },
+  {
+    "id": "transition",
+    "subject": "Reading and Writing",
+    "domain": "Expression of Ideas",
+    "skill": "Transitions",
+    "title": "Name the relationship across the gap.",
+    "explanation": "Hide the choices and paraphrase each sentence. Does the second illustrate, contradict or follow from the first? Predict a connector before testing alternatives. Similar sounding transitions may signal opposite directions.",
+    "example": "The stage looked bare. A single lamp, however, hid an elaborate motor.",
+    "solution": "Bare suggests simplicity. The motor reveals complexity. The connector signals a reversal, so “therefore” would mislead."
+  },
+  {
+    "id": "synthesis",
+    "subject": "Reading and Writing",
+    "domain": "Expression of Ideas",
+    "skill": "Rhetorical synthesis",
+    "title": "Write to the stated goal.",
+    "explanation": "Read the goal first. Choose only the notes that answer it. A comparison needs both items and a common dimension. Check that the sentence adds no unsupported claim about cause or quality.",
+    "example": "A opened in 2001. B opened in 2008. Both show ceramics. Goal — emphasize timing.",
+    "solution": "“A opened seven years before B” directly compares dates. Shared ceramics would answer a different question."
+  },
+  {
+    "id": "linear",
+    "subject": "Math",
+    "domain": "Algebra",
+    "skill": "Linear equations and inequalities",
+    "title": "Keep both sides balanced.",
+    "explanation": "Undo addition before multiplication. When dividing an inequality by a negative, reverse its direction. Read the requested quantity again after finding the variable.",
+    "example": "3x − 2 = 10. Find x + 1.",
+    "solution": "Add 2 to get 3x = 12. Divide by 3, giving x = 4. Report 5. In Desmos enter y=3x-2 and y=10 on separate rows. Select the crossing and use its x-coordinate, then add 1.",
+    "visual": "linear"
+  },
+  {
+    "id": "line",
+    "subject": "Math",
+    "domain": "Algebra",
+    "skill": "Linear functions",
+    "title": "Read slope as change per unit.",
+    "explanation": "For two points divide the change in y by the change in x, in the same order. In y = mx + b, b is the output at zero. A perpendicular line has negative reciprocal slope for nonzero m.",
+    "example": "A line contains (1, 3) and (4, 9).",
+    "solution": "The slope is (9 − 3)/(4 − 1) = 2. Substitute 3 = 2 + b, so b = 1. In Desmos enter y=mx+1, create the m slider and move it to 2. The line pivots around (0,1).",
+    "visual": "line"
+  },
+  {
+    "id": "systems",
+    "subject": "Math",
+    "domain": "Algebra",
+    "skill": "Systems of equations",
+    "title": "Use both coordinates of a crossing.",
+    "explanation": "Each point on a line is one solution. A point on both lines satisfies both equations. Equal slopes give no crossing unless the lines coincide. Algebra checks close or rounded coordinates.",
+    "example": "Solve y = 2x + 1 and y = 7 − x.",
+    "solution": "In Desmos enter each line separately. Select their intersection (2,5). Check 2(2)+1 = 5 and 7−2 = 5. If asked for x+y, enter 7. Change the intercept below and predict which way the crossing moves.",
+    "visual": "systems"
+  },
+  {
+    "id": "quadratic",
+    "subject": "Math",
+    "domain": "Advanced Math",
+    "skill": "Quadratic functions",
+    "title": "Distinguish the vertex from the zeros.",
+    "explanation": "In vertex form y = a(x − h)² + k the turning point is (h,k). A positive a gives a minimum. Zeros occur where the graph meets y = 0. Count crossings before solving.",
+    "example": "Find the zeros of y = (x − 2)² − 4.",
+    "solution": "Graph y=(x-2)^2-4 in Desmos and select the x-axis crossings. The square must equal 4, so x−2 = ±2. The roots are 0 and 4, while the vertex is (2,−4). Replace 2 with h and add a slider to shift the graph.",
+    "visual": "quadratic"
+  },
+  {
+    "id": "nonlinear",
+    "subject": "Math",
+    "domain": "Advanced Math",
+    "skill": "Nonlinear equations",
+    "title": "Check candidates in the original equation.",
+    "explanation": "Squaring can introduce extra roots. Identify domain and sign restrictions first. Graph both original sides independently in Desmos. Zoom out to look for other intersections and substitute each candidate.",
+    "example": "Solve √(x + 2) = x.",
+    "solution": "Squaring gives x² − x − 2 = 0. Candidates are 2 and −1. A square root cannot be negative. Enter y=sqrt(x+2) and y=x in Desmos. The only crossing is (2,2).",
+    "visual": "nonlinear"
+  },
+  {
+    "id": "equivalent",
+    "subject": "Math",
+    "domain": "Advanced Math",
+    "skill": "Equivalent expressions",
+    "title": "Expose factors and preserve restrictions.",
+    "explanation": "Products permit cancellation. Individual terms in sums do not. Before cancelling, record where the denominator is zero. A quick numerical check can disprove equivalence but cannot prove it everywhere.",
+    "example": "Simplify (x² − 16)/(x + 4).",
+    "solution": "Factor as (x − 4)(x + 4). Divide by the common factor to get x − 4 for x ≠ −4. The simplified line still has a hole at the excluded input."
+  },
+  {
+    "id": "exponential",
+    "subject": "Math",
+    "domain": "Advanced Math",
+    "skill": "Exponential models",
+    "title": "Translate time into growth periods.",
+    "explanation": "In A = P·bⁿ, P is the initial amount and b the multiplier per period. For a decrease of p percent use 1 − p/100. Divide elapsed time by period length to get n.",
+    "example": "A value of 500 loses 20% every two hours. Find it after six hours.",
+    "solution": "Six hours gives three periods. Multiply by 0.8 three times, getting 400, 320 and 256. Subtracting 100 each time would confuse a constant rate with a constant amount."
+  },
+  {
+    "id": "ratio",
+    "subject": "Math",
+    "domain": "Problem-Solving and Data Analysis",
+    "skill": "Rates and percentages",
+    "title": "Use the correct base for each change.",
+    "explanation": "Write units beside each factor and cancel matching units. To reverse a percent change, divide the final amount by the multiplier. Successive changes have different bases.",
+    "example": "A $72 ticket includes a 20% discount. Find the original price.",
+    "solution": "The buyer paid 80% of the original. Solve 0.8p = 72, so p = 90. Adding 20% to 72 would use the wrong base."
+  },
+  {
+    "id": "statistics",
+    "subject": "Math",
+    "domain": "Problem-Solving and Data Analysis",
+    "skill": "Data and probability",
+    "title": "Define the population before calculating.",
+    "explanation": "Means use the total divided by the number of observations. Conditional probabilities use only the specified group as denominator. Generalize a random sample only to the population it represents.",
+    "example": "Of 40 runners, 15 are juniors. Nine juniors finished. What fraction of juniors finished?",
+    "solution": "Restrict the group to 15 juniors. Divide 9 by 15 to obtain 3/5. The fraction 9/40 describes a different event among all runners."
+  },
+  {
+    "id": "geometry",
+    "subject": "Math",
+    "domain": "Geometry and Trigonometry",
+    "skill": "Area, volume and circles",
+    "title": "Match the dimension to the scale factor.",
+    "explanation": "A length factor k changes area by k² and volume by k³. A circle in the form (x−h)²+(y−k)²=r² has centre (h,k). Take the square root to get the radius.",
+    "example": "A circle’s diameter increases from 6 to 12.",
+    "solution": "The radius doubles from 3 to 6. Its area changes from 9π to 36π, a factor of four. Circumference only doubles."
+  },
+  {
+    "id": "trig",
+    "subject": "Math",
+    "domain": "Geometry and Trigonometry",
+    "skill": "Right triangles",
+    "title": "Label sides from the angle you use.",
+    "explanation": "The hypotenuse is opposite the right angle. Sine uses opposite over hypotenuse, cosine adjacent over hypotenuse and tangent opposite over adjacent. Switching acute angles exchanges the legs.",
+    "example": "A right triangle has legs 3 and 4. Angle A faces the shorter leg.",
+    "solution": "The hypotenuse is √(9+16) = 5. From A, sin A = 3/5 and cos A = 4/5. From the other acute angle those values swap.",
+    "visual": "triangle"
+  }
+]

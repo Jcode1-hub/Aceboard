@@ -1,4 +1,4 @@
-﻿import { getMessaging, getToken, isSupported, onMessage } from "firebase/messaging";
+﻿import { deleteToken, getMessaging, getToken, isSupported, onMessage } from "firebase/messaging";
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
 
@@ -24,8 +24,11 @@ export async function enableAceBoardNotifications(firebaseApp) {
     return { status: "denied", token: null };
   }
 
+  // Share the app's public project identifiers with the classic messaging worker.
+  const {apiKey, projectId, messagingSenderId, appId} = firebaseApp.options;
+  const params = new URLSearchParams({apiKey, projectId, messagingSenderId, appId});
   const serviceWorkerRegistration =
-    await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    await navigator.serviceWorker.register("/firebase-messaging-sw.js?" + params);
 
   const messaging = getMessaging(firebaseApp);
 
@@ -47,4 +50,8 @@ export async function listenForAceBoardMessages(firebaseApp, handler) {
 
   const messaging = getMessaging(firebaseApp);
   return onMessage(messaging, handler);
+}
+
+export async function stopDeviceNotifications(firebaseApp) {
+  if (await isSupported()) await deleteToken(getMessaging(firebaseApp));
 }

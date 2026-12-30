@@ -46,7 +46,7 @@ const MODULE_DURATIONS = {
   Math: { "Module 1": 35, "Module 2": 35 },
 };
 
-function formatTime(totalSeconds) {
+export function formatTime(totalSeconds) {
   const s = Math.max(0, totalSeconds);
   const m = Math.floor(s / 60);
   const sec = s % 60;
@@ -294,9 +294,10 @@ function FiveMinuteWarning({ onDismiss }) {
 
 /* ---------------------------- Desmos panel ---------------------------- */
 
-function DesmosCalculator({ onClose }) {
+export function DesmosCalculator({ onClose }) {
   const containerRef = useRef(null);
   const calcInstanceRef = useRef(null);
+  const [failed,setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -307,7 +308,8 @@ function DesmosCalculator({ onClose }) {
     const script = document.createElement("script");
     script.src = "https://www.desmos.com/api/v1.9/calculator.js?apiKey=dcb31709b452b1cf9dc26972add0fda6";
     script.async = true;
-    script.onload = () => setLoaded(true);
+    script.onerror = () => setFailed(true);
+    script.onload = () => window.Desmos ? setLoaded(true) : setFailed(true);
     document.body.appendChild(script);
     return () => {
       // leave script cached across mounts; don't remove
@@ -336,10 +338,10 @@ function DesmosCalculator({ onClose }) {
     <div
       style={{
         position: "fixed",
-        top: 100,
-        right: 24,
-        width: 360,
-        height: 460,
+        top: "min(100px, 12dvh)",
+        right: "min(24px, 3vw)",
+        width: "min(360px, 94vw)",
+        height: "min(460px, 75dvh)",
         background: TOKENS.bg,
         border: `1px solid ${TOKENS.border}`,
         borderRadius: 10,
@@ -375,7 +377,7 @@ function DesmosCalculator({ onClose }) {
       <div ref={containerRef} style={{ flex: 1 }}>
         {!loaded && (
           <div style={{ padding: 20, fontSize: 13, color: TOKENS.textMuted }}>
-            Loading calculator…
+            {failed ? <a href="https://www.desmos.com/calculator" target="_blank" rel="noreferrer">Open Desmos ↗</a> : "Loading calculator…"}
           </div>
         )}
       </div>

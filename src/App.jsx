@@ -1,644 +1,51 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { initializeApp } from "firebase/app";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
-import { getFirestore, doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, addDoc, serverTimestamp, deleteDoc, arrayUnion } from "firebase/firestore";
+import {t as translate, useLanguage} from "./website/language.js";
+import {available,currentExam} from "./exams/availability.js";
+import {changeLanguage} from "./website/language.js";
+import Workspace from "./sat/Workspace.jsx";
+import Working from "./sat/Working.jsx";
+import GuestSetup from "./website/GuestSetup.jsx";
+import "./website/exams.css";
+import { readGuestSetup, clearGuestSetup, resolveInitialProfile } from "./website/setup.js";
+import Navigation, { Icon as SiteIcon } from "./website/Navigation.jsx";
+import SiteAce from "./website/Ace.jsx";
+import "@fontsource-variable/instrument-sans/wght.css";
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource/instrument-serif/400-italic.css";
+import "./website/website.css";
+import "./website/motion.css";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import {firebaseApp,auth,db} from "./firebaseClient.js";
+import {pctToScaledScore} from "./sat/scoring.js";
+import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
+import { doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, addDoc, serverTimestamp, deleteDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import * as pdfjsLib from "pdfjs-dist/build/pdf";
 import { SatTestRunner, PracticeTestSelect } from './BluebookQuizScreen';
 import { QUESTIONS, getQuestionType, getQuestionText, normalizeQuestionSearchText, buildQuestionSearchText, QUESTION_SEARCH_TEXT_BY_ID } from './content';
 import StudentWorkspace from './platform/StudentWorkspace.jsx';
-import { enableAceBoardNotifications } from './notifications.js';
-import { getPracticeEligibleQuestions } from './platform/workspace.js';
+import { enableAceBoardNotifications, stopDeviceNotifications, listenForAceBoardMessages } from './notifications.js';
+import { getEligiblePracticeTopics, getPracticeEligibleQuestions } from './platform/workspace.js';
 import { LESSONS } from './learning/catalog.js';
-import { PERSONALIZATION_GOALS, SCHOOL_DESTINATIONS, collegesForDestinations, hasContentAdminClaim } from './platform/personalization.js';
+import { EXAM_LIST, getExamConfig } from './exams/registry.js';
+import { collegesForDestinations, hasContentAdminClaim, workspaceProfile, selectedExamSubjects } from './platform/personalization.js';
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 // ── FIREBASE SETUP ───────────────────────────────────────────────────────────
-const firebaseConfig = {
-  apiKey: "AIzaSyCS7MVGR91AbRjMsQHJyqlRRPCs7NIAYSk",
-  authDomain: "ace-board-41d96.firebaseapp.com",
-  projectId: "ace-board-41d96",
-  storageBucket: "ace-board-41d96.firebasestorage.app",
-  messagingSenderId: "897332027586",
-  appId: "1:897332027586:web:aed8c40ed3f11c93f55b5b",
-};
-
-const firebaseApp = initializeApp(firebaseConfig);
-const auth = getAuth(firebaseApp);
-const db = getFirestore(firebaseApp);
 const functionsClient = getFunctions(firebaseApp);
 const googleProvider = new GoogleAuthProvider();
 const callChallengeFunction = async (name, data) => (await httpsCallable(functionsClient, name)(data)).data;
 
 
 // ── DATA ──────────────────────────────────────────────────────────────────────
-const EXAMS = ["WAEC", "NECO", "JAMB", "GCE", "IGCSE", "SAT", "ACT", "IELTS"];
-const NG_EXAMS = ["WAEC", "NECO", "JAMB", "GCE"];
-const INTL_EXAMS = ["SAT", "ACT", "IELTS", "IGCSE"];
+const EXAMS = EXAM_LIST.map(({ id }) => id);
 
 
 
 const SUBJECTS = ["All Subjects", ...new Set(QUESTIONS.map(q => q.subject))];
 
 // ── COLLEGES DATA ─────────────────────────────────────────────────────────────
-const COLLEGES = [
-  // Ivy League / US
-  {
-    id: "harvard", name: "Harvard University", country: "USA", region: "Ivy League", acceptanceRate: "3.4%", competitiveness: "Extreme",
-    requirements: ["SAT 1480-1580 or ACT 33-35", "Top 1% of class rank", "3-4 AP/IB courses minimum", "Strong essays + extracurricular leadership", "2 teacher recommendations"],
-    notes: "No minimum GPA but near-perfect academics expected. Holistic review — essays and impact matter as much as scores.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/c/cc/Harvard_University_coat_of_arms.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Harvard_Medical_School_HDR.jpg/1280px-Harvard_Medical_School_HDR.jpg", "https://upload.wikimedia.org/wikipedia/commons/1/11/Sanders_theater_2009y.JPG", "https://upload.wikimedia.org/wikipedia/commons/5/51/Massachusetts_Hall%2C_Harvard_University.JPG", "https://upload.wikimedia.org/wikipedia/commons/8/89/Harvard_Medical_School_%2854954429258%29.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/25/Harvard_Medical_School_HDR.jpg/1280px-Harvard_Medical_School_HDR.jpg",
-    virtualTour: "https://www.commonapp.org/explore/harvard-university"
-  },
-  {
-    id: "yale", name: "Yale University", country: "USA", region: "Ivy League", acceptanceRate: "4.5%", competitiveness: "Extreme",
-    requirements: ["SAT 1460-1580 or ACT 33-35", "Rigorous course load (AP/IB)", "Compelling personal essays", "Demonstrated leadership", "2-3 recommendation letters"],
-    notes: "Known for valuing intellectual curiosity. Supplemental essays carry significant weight.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/0/07/Yale_University_Shield_1.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/f/f0/Old_campus.jpg", "https://upload.wikimedia.org/wikipedia/commons/f/fb/Yale_Law_School_in_the_Sterling_Law_Building.jpg", "https://upload.wikimedia.org/wikipedia/commons/6/6a/Hopper_College_Courtyard.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/f/f0/Old_campus.jpg",
-    virtualTour: "https://www.commonapp.org/explore/yale-university"
-  },
-  {
-    id: "princeton", name: "Princeton University", country: "USA", region: "Ivy League", acceptanceRate: "4.0%", competitiveness: "Extreme",
-    requirements: ["SAT 1470-1570 or ACT 33-35", "Top of class rank", "4 years math/science recommended", "Strong quantitative + writing skills", "Interview (for some applicants)"],
-    notes: "Strong in STEM and public policy. No-loan financial aid for international students who qualify.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/d/d0/Princeton_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/0/07/Cannon_Green_and_Nassau_Hall%2C_Princeton_University.jpg", "https://upload.wikimedia.org/wikipedia/commons/6/61/Princeton_University_Art_Museum_%2855144836589%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/1/1a/McCosh_50_Renovated.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/0/07/Cannon_Green_and_Nassau_Hall%2C_Princeton_University.jpg",
-    virtualTour: "https://www.commonapp.org/explore/princeton-university"
-  },
-  {
-    id: "columbia", name: "Columbia University", country: "USA", region: "Ivy League", acceptanceRate: "3.9%", competitiveness: "Extreme",
-    requirements: ["SAT 1500-1570 or ACT 34-35", "Strong Core Curriculum fit", "Compelling essays on intellectual interests", "2 teacher recommendations", "Demonstrated leadership"],
-    notes: "Located in New York City. Core Curriculum is mandatory — show genuine love for interdisciplinary learning.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/3/33/Coat_of_Arms_of_Columbia_University.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/4/44/Columbia_College_Walk.jpg", "https://upload.wikimedia.org/wikipedia/commons/8/85/Almamater.jpg", "https://upload.wikimedia.org/wikipedia/commons/2/2c/Detroit_Photographic_Company_%280671%29.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/4/44/Columbia_College_Walk.jpg",
-    virtualTour: "https://www.commonapp.org/explore/columbia-university"
-  },
-  {
-    id: "penn", name: "University of Pennsylvania", country: "USA", region: "Ivy League", acceptanceRate: "5.4%", competitiveness: "Extreme",
-    requirements: ["SAT 1500-1570 or ACT 34-35", "Strong Wharton/SEAS/College fit essays", "Demonstrated leadership and impact", "2 teacher recommendations", "Interview optional"],
-    notes: "Home of the Wharton School — best Ivy for business + STEM combo. Strong pre-med program. ED heavily favored.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/9/92/UPenn_shield_with_banner.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/6/69/Penn_campus_2.jpg", "https://upload.wikimedia.org/wikipedia/commons/4/40/146%2C_Memorial_Tower_and_Statue%2C_University_of_Pennsylvania_%28NBY_6566%29.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/6/69/Penn_campus_2.jpg",
-    virtualTour: "https://www.commonapp.org/explore/university-of-pennsylvania"
-  },
-  {
-    id: "brown", name: "Brown University", country: "USA", region: "Ivy League", acceptanceRate: "5.6%", competitiveness: "Extreme",
-    requirements: ["SAT 1490-1570 or ACT 34-35", "Open Curriculum — show self-direction", "Creative and compelling essays", "Demonstrated intellectual curiosity", "2 teacher recommendations"],
-    notes: "Unique Open Curriculum — no core requirements. Students design their own academic path. Essays must show genuine intellectual passion.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/5/50/Shield_of_Brown_University.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/2/2f/Brown%27s_University_Hall_in_2007.jpg", "https://upload.wikimedia.org/wikipedia/commons/a/ac/John_Hay_Library_%28Brown%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/8/8d/Das_östliche_Eingangstor_der_Brown_University.jpg", "https://upload.wikimedia.org/wikipedia/commons/e/e5/Manning_Hall%2C_Brown_University%2C_Providence%2C_Rhode_Island_-_20091108_straighten.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/2/2f/Brown%27s_University_Hall_in_2007.jpg",
-    virtualTour: "https://www.commonapp.org/explore/brown-university"
-  },
-  {
-    id: "dartmouth", name: "Dartmouth College", country: "USA", region: "Ivy League", acceptanceRate: "6.0%", competitiveness: "Extreme",
-    requirements: ["SAT 1480-1570 or ACT 33-35", "Strong demonstrated interest", "Compelling personal narrative", "3 recommendation letters", "Interview recommended"],
-    notes: "Smallest Ivy — tight-knit community feel. Strong liberal arts + Tuck School of Business (MBA). D-Plan term system unique to Dartmouth.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/e/e4/Dartmouth_College_shield.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/e/ec/Dartmouth_College_campus_2007-10-20_09.JPG", "https://upload.wikimedia.org/wikipedia/commons/0/0b/Dartmouth_Hall%2C_Dartmouth_College_-_general_view.JPG", "https://upload.wikimedia.org/wikipedia/commons/d/d5/Dartmouth_College_campus_2007-11-06_Baker_Memorial_Library_08_-_Tower_Room.JPG", "https://upload.wikimedia.org/wikipedia/commons/f/ff/Dartmouth_College_campus_2007-06-23_Tuck_School_of_Business.JPG"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/e/ec/Dartmouth_College_campus_2007-10-20_09.JPG",
-    virtualTour: "https://www.commonapp.org/explore/dartmouth-college"
-  },
-  {
-    id: "cornell", name: "Cornell University", country: "USA", region: "Ivy League", acceptanceRate: "8.4%", competitiveness: "Very High",
-    requirements: ["SAT 1450-1570 or ACT 33-35", "College-specific requirements vary", "Strong essays tailored to chosen college", "2 teacher recommendations", "Supplement specific to each school"],
-    notes: "Most accessible Ivy by acceptance rate. Apply to a specific college (Engineering, Arts & Sciences, etc.) — each has different requirements.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/4/47/Cornell_University_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/0/08/Willard_Straight_Hall%2C_Cornell_University.jpg", "https://upload.wikimedia.org/wikipedia/commons/4/40/Cornell_University_arts_quad.JPG", "https://upload.wikimedia.org/wikipedia/commons/3/34/Cornell_University%2C_Ho_Plaza_and_Sage_Hall.jpg", "https://upload.wikimedia.org/wikipedia/commons/5/52/Cornell_West_Campus.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/0/08/Willard_Straight_Hall%2C_Cornell_University.jpg",
-    virtualTour: "https://www.commonapp.org/explore/cornell-university"
-  },
-  {
-    id: "mit", name: "MIT", country: "USA", region: "Top US (STEM)", acceptanceRate: "4.6%", competitiveness: "Extreme",
-    requirements: ["SAT Math 780+ recommended", "Calculus + Physics coursework", "Strong problem-solving essays", "Portfolio/projects recommended", "2 recommendation letters"],
-    notes: "Best fit for CS/Engineering-focused students. Values demonstrated technical projects (GitHub, builds, competitions).",
-    logo: "https://upload.wikimedia.org/wikipedia/en/thumb/4/44/MIT_Seal.svg/1920px-MIT_Seal.svg.png",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/8/88/Massachusetts_Institute_of_Technology_%28MIT%29_%2854960815718%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/e/ea/Ray_and_Maria_Stata_Center_%28MIT%29.JPG"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/8/88/Massachusetts_Institute_of_Technology_%28MIT%29_%2854960815718%29.jpg",
-    virtualTour: "https://www.commonapp.org/explore/massachusetts-institute-of-technology"
-  },
-  {
-    id: "stanford", name: "Stanford University", country: "USA", region: "Top US (STEM)", acceptanceRate: "3.9%", competitiveness: "Extreme",
-    requirements: ["SAT 1500-1570 or ACT 34-35", "Strong STEM + entrepreneurship signals", "Unique personal narrative", "Significant extracurricular impact", "2 recommendation letters"],
-    notes: "Silicon Valley adjacent — rewards founders, builders, and self-starters heavily.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/b/b5/Seal_of_Leland_Stanford_Junior_University.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/b/b6/Stanford_University_Arches_with_Memorial_Church_in_the_background.jpg", "https://upload.wikimedia.org/wikipedia/commons/5/5c/Statue_of_Stanford_Family.jpg", "https://upload.wikimedia.org/wikipedia/commons/2/24/View_Stanford.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/b/b6/Stanford_University_Arches_with_Memorial_Church_in_the_background.jpg",
-    virtualTour: "https://www.commonapp.org/explore/stanford-university"
-  },
-  {
-    id: "caltech", name: "California Institute of Technology", country: "USA", region: "Top US (STEM)", acceptanceRate: "3.9%", competitiveness: "Extreme",
-    requirements: ["SAT Math 800 near-required", "Physics + Calculus + Chemistry mastery", "Research experience strongly preferred", "3 recommendation letters", "Honor code commitment"],
-    notes: "Smallest elite STEM school (~2,300 students). Every student does original research. Intense — not for the faint-hearted. Best for pure scientists.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/a/a4/Seal_of_the_California_Institute_of_Technology.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/c/cc/Caltech_Entrance.jpg", "https://upload.wikimedia.org/wikipedia/commons/9/9c/Robert_A._Millikan_Memorial_Library_at_Caltech.jpg", "https://upload.wikimedia.org/wikipedia/commons/7/75/Broad_center.jpg", "https://upload.wikimedia.org/wikipedia/commons/2/27/Beckman_auditorium%2C_Caltech.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/c/cc/Caltech_Entrance.jpg",
-    virtualTour: "https://www.commonapp.org/explore/california-institute-of-technology"
-  },
-  {
-    id: "johns_hopkins", name: "Johns Hopkins University", country: "USA", region: "Top US (STEM)", acceptanceRate: "7.0%", competitiveness: "Very High",
-    requirements: ["SAT 1500-1570 or ACT 34-35", "Strong research experience", "Medical/science passion evident", "2 teacher recommendations", "Strong supplement essays"],
-    notes: "#1 research university in the US. Pre-med pipeline is unmatched. Also excellent for international studies and engineering.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/0/09/Johns_Hopkins_University%27s_Academic_Seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/3/3f/View_from_Levering_Plaza.jpg", "https://upload.wikimedia.org/wikipedia/commons/c/c1/George-peabody-library.jpg", "https://upload.wikimedia.org/wikipedia/en/d/d4/Hopkins_hospital.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/3/3f/View_from_Levering_Plaza.jpg",
-    virtualTour: "https://www.commonapp.org/explore/johns-hopkins-university"
-  },
-  // UK
-  {
-    id: "oxford", name: "University of Oxford", country: "UK", region: "UK (Oxbridge)", acceptanceRate: "~13%", competitiveness: "Very High",
-    requirements: ["A-Levels: A*AA typical (varies by course)", "IGCSE/GCSE 9-7 in relevant subjects", "Subject-specific entrance test (e.g. TSA, MAT)", "Personal statement", "Interview (shortlisted candidates)"],
-    notes: "Course-specific colleges system. Strong personal statement tailored to your subject is critical.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/9/9b/Coat_of_arms_of_the_University_of_Oxford.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/4/45/Mob_Quad_from_Chapel_Tower.jpg", "https://upload.wikimedia.org/wikipedia/commons/4/46/Lady_Margaret_Hall_%286148510434%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/e/e5/St._Hugh%27s.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/4/45/Mob_Quad_from_Chapel_Tower.jpg",
-    virtualTour: "https://www.ox.ac.uk"
-  },
-  {
-    id: "cambridge", name: "University of Cambridge", country: "UK", region: "UK (Oxbridge)", acceptanceRate: "~21%", competitiveness: "Very High",
-    requirements: ["A-Levels: A*A*A typical (varies by course)", "Strong IGCSE results (mostly 8-9/A*)", "Subject-specific entrance assessment", "Personal statement", "Interview"],
-    notes: "Highly subject-focused. STEM applicants benefit from olympiad or research experience.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/c/c3/Coat_of_Arms_of_the_University_of_Cambridge.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/9/9c/Peterhouse_Chapel.jpg", "https://upload.wikimedia.org/wikipedia/commons/b/bd/Emmanuel_College_Front_Court%2C_Cambridge%2C_UK_-_Diliff.jpg", "https://upload.wikimedia.org/wikipedia/commons/a/ab/Queens%27_College_-_Mathematical_Bridge.jpg", "https://upload.wikimedia.org/wikipedia/commons/3/3c/Library_in_winter%2C_Faculty_of_Education%2C_University_of_Cambridge.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/9/9c/Peterhouse_Chapel.jpg",
-    virtualTour: "https://www.cam.ac.uk"
-  },
-  {
-    id: "imperial", name: "Imperial College London", country: "UK", region: "UK (Top STEM)", acceptanceRate: "~14%", competitiveness: "High",
-    requirements: ["A-Levels: A*A*A typical for Engineering/CS", "Strong Maths + Physics grades", "Personal statement focused on subject passion", "Some courses require entrance test"],
-    notes: "Excellent for Engineering, CS, and Medicine. Less emphasis on extracurriculars vs US schools.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/c/c5/Shield_of_Imperial_College_London.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/a/a6/City_and_Guilds_Building_front_side%2C_Exhibiton_Road_on_a_spring_afternoon.jpg", "https://upload.wikimedia.org/wikipedia/commons/6/68/Royal_School_of_Mines_Imperial_College_London_2020_02.jpg", "https://upload.wikimedia.org/wikipedia/commons/c/c2/Imperial_College_Business_School.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/a/a6/City_and_Guilds_Building_front_side%2C_Exhibiton_Road_on_a_spring_afternoon.jpg",
-    virtualTour: "https://www.imperial.ac.uk"
-  },
-  // Nigeria Federal
-  {
-    id: "unilag", name: "University of Lagos (UNILAG)", country: "Nigeria", region: "Nigeria (Top Federal)", acceptanceRate: "Competitive (Post-UTME based)", competitiveness: "High",
-    requirements: ["JAMB UTME: 200+ for competitive courses (Medicine 280+)", "WAEC/NECO: minimum 5 credits incl. English & Maths", "Post-UTME screening exam", "O'level results uploaded on JAMB CAPS"],
-    notes: "Medicine, Law, and Engineering are the most competitive. Post-UTME cutoff varies yearly by department. #1 ranked university in Nigeria (THE 2026).",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/University_of_Lagos_Main_Gate.jpg/800px-University_of_Lagos_Main_Gate.jpg",
-    virtualTour: "https://unilag.edu.ng"
-  },
-  {
-    id: "oau", name: "Obafemi Awolowo University (OAU)", country: "Nigeria", region: "Nigeria (Top Federal)", acceptanceRate: "Competitive (Post-UTME based)", competitiveness: "High",
-    requirements: ["JAMB UTME: 200+ for competitive courses", "WAEC/NECO: minimum 5 credits incl. English & Maths", "Post-UTME screening", "Strong O'level grades (A1-B3 preferred)"],
-    notes: "Known for strong Pharmacy, Medicine, and Engineering programs. Very competitive cutoffs each year. Beautiful Ile-Ife campus.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/50/Obafemi_Awolowo_University_main_gate.jpg/800px-Obafemi_Awolowo_University_main_gate.jpg",
-    virtualTour: "https://oauife.edu.ng"
-  },
-  {
-    id: "ui", name: "University of Ibadan (UI)", country: "Nigeria", region: "Nigeria (Top Federal)", acceptanceRate: "Competitive (Post-UTME based)", competitiveness: "High",
-    requirements: ["JAMB UTME: 200+ for competitive courses", "WAEC/NECO: minimum 5 credits incl. English & Maths", "Post-UTME screening exam", "Premier university — high competition across all courses"],
-    notes: "Nigeria's first university (est. 1948). Strong reputation across Medicine, Law, and Arts. Oldest and most storied campus in Nigeria.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/University_of_Ibadan_-_Main_Building.jpg/800px-University_of_Ibadan_-_Main_Building.jpg",
-    virtualTour: "https://www.ui.edu.ng"
-  },
-  {
-    id: "abu", name: "Ahmadu Bello University (ABU)", country: "Nigeria", region: "Nigeria (Top Federal)", acceptanceRate: "Competitive (Post-UTME based)", competitiveness: "High",
-    requirements: ["JAMB UTME: 180+ for most courses", "WAEC/NECO: minimum 5 credits incl. English & Maths", "Post-UTME screening", "Strong science grades for Engineering/Medicine"],
-    notes: "Largest university in Nigeria by landmass. Excellent Engineering, Agriculture, and Medicine programs.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Ahmadu_Bello_University%2C_Zaria.jpg/800px-Ahmadu_Bello_University%2C_Zaria.jpg",
-    virtualTour: "https://www.abu.edu.ng"
-  },
-  {
-    id: "unn", name: "University of Nigeria, Nsukka (UNN)", country: "Nigeria", region: "Nigeria (Top Federal)", acceptanceRate: "Competitive (Post-UTME based)", competitiveness: "High",
-    requirements: ["JAMB UTME: 180+ for most courses", "WAEC/NECO: minimum 5 credits incl. English & Maths", "Post-UTME screening", "Medicine and Law are most competitive"],
-    notes: "First indigenous university in Nigeria (est. 1960). Strong Medicine, Law, and Engineering faculties. Historic Enugu State campus.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/University_of_Nigeria_Nsukka_gate.jpg/800px-University_of_Nigeria_Nsukka_gate.jpg",
-    virtualTour: "https://www.unn.edu.ng"
-  },
-  {
-    id: "uniben", name: "University of Benin (UNIBEN)", country: "Nigeria", region: "Nigeria (Top Federal)", acceptanceRate: "Competitive (Post-UTME based)", competitiveness: "High",
-    requirements: ["JAMB UTME: 180+ for most courses", "WAEC/NECO: minimum 5 credits incl. English & Maths", "Post-UTME screening", "Medicine cutoff typically 280+"],
-    notes: "Strong Medicine, Law, and Engineering. One of the largest campuses in Nigeria. High demand for Medicine annually.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/2/28/University_of_Benin_main_gate.jpg/800px-University_of_Benin_main_gate.jpg",
-    virtualTour: "https://www.uniben.edu.ng"
-  },
-  {
-    id: "lasu", name: "Lagos State University (LASU)", country: "Nigeria", region: "Nigeria (State)", acceptanceRate: "Moderate (Post-UTME based)", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 160+ for most courses", "WAEC/NECO: minimum 5 credits incl. English & Maths", "LASU Post-UTME screening", "Lagos State residency may give advantage"],
-    notes: "Major state university in Lagos. Good Law, Social Sciences, and Education programs. More affordable than federal universities for Lagos residents.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Lagos_State_University_Ojo_campus.jpg/800px-Lagos_State_University_Ojo_campus.jpg",
-    virtualTour: "https://www.lasu.edu.ng"
-  },
-  // Nigeria Private
-  {
-    id: "covenant", name: "Covenant University", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate-High", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 180+ typical", "WAEC/NECO: minimum 5 credits incl. English & Maths", "University-specific screening/interview", "Strong moral/character reference often required"],
-    notes: "Top-ranked private university in Nigeria. Business, Engineering, and strong career placement. #3 ranked in Nigeria (THE 2026).",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Covenant_University_Main_Gate.jpg/800px-Covenant_University_Main_Gate.jpg",
-    virtualTour: "https://covenantuniversity.edu.ng"
-  },
-  {
-    id: "babcock", name: "Babcock University", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 160+ typical", "WAEC/NECO: minimum 5 credits incl. English & Maths", "University screening exam", "Medical certificate required"],
-    notes: "Seventh-day Adventist institution. Strong Medicine, Law, and Management programs. Disciplined campus environment in Ogun State.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Babcock_University_Nigeria.jpg/800px-Babcock_University_Nigeria.jpg",
-    virtualTour: "https://www.babcock.edu.ng"
-  },
-  {
-    id: "pau", name: "Pan-Atlantic University (PAU)", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 160+ typical", "WAEC/NECO: minimum 5 credits incl. English & Maths", "University-specific entrance exam", "Interview for some programs"],
-    notes: "Linked to the prestigious Lagos Business School. Strong entrepreneurship, management, and business programs.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Pan_Atlantic_University_Lagos.jpg/800px-Pan_Atlantic_University_Lagos.jpg",
-    virtualTour: "https://pau.edu.ng"
-  },
-  {
-    id: "aun", name: "American University of Nigeria (AUN)", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate", competitiveness: "Moderate",
-    requirements: ["SAT recommended (optional)", "WAEC/NECO: minimum 5 credits incl. English & Maths", "AUN application + essays", "Interview required"],
-    notes: "US-style liberal arts education in Yola. Fully English, American curriculum. Strong CS, Business, and Law. American degree recognition.",
-    image: "https://upload.wikimedia.org/wikipedia/commons/thumb/d/d0/American_University_of_Nigeria_campus.jpg/800px-American_University_of_Nigeria_campus.jpg",
-    virtualTour: "https://www.aun.edu.ng"
-  },
-  // More US
-  {
-    id: "duke", name: "Duke University", country: "USA", region: "Top US (STEM)", acceptanceRate: "6.0%", competitiveness: "Very High",
-    requirements: ["SAT 1500-1570 or ACT 34-35", "Strong essays + leadership", "2 teacher recommendations", "Demonstrated interest in research"],
-    notes: "Strong Medicine, Engineering, and Business. Beautiful Gothic campus in Durham, NC. Elite basketball culture too.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/c/ce/Duke_University_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/8/81/Duke_Chapel%2C_West_Campus%2C_Duke_University%2C_Durham%2C_NC_%2848960356548%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/e/e5/PerkinsLibrary.jpg", "https://upload.wikimedia.org/wikipedia/commons/4/40/MedicalCenter.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/8/81/Duke_Chapel%2C_West_Campus%2C_Duke_University%2C_Durham%2C_NC_%2848960356548%29.jpg",
-    virtualTour: "https://www.commonapp.org/explore/duke-university"
-  },
-  {
-    id: "georgetown", name: "Georgetown University", country: "USA", region: "Top US (STEM)", acceptanceRate: "12.0%", competitiveness: "Very High",
-    requirements: ["SAT 1430-1550 or ACT 32-35", "Strong essays on intellectual interests", "2-3 recommendation letters", "Interview encouraged"],
-    notes: "Best for International Relations and Foreign Service. Jesuit values. Washington DC location is a huge advantage for politics/policy students.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/d/d9/Georgetown_University_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/5/5c/Georgetown_University_%2853821005319%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/a/a5/Georgetown_Jesuit_Residence.jpg", "https://upload.wikimedia.org/wikipedia/commons/f/f9/Georgetown_University_School_of_Medicine_%26_School_of_Dentistry_%2853820913143%29.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/5/5c/Georgetown_University_%2853821005319%29.jpg",
-    virtualTour: "https://www.commonapp.org/explore/georgetown-university"
-  },
-  {
-    id: "notre_dame", name: "University of Notre Dame", country: "USA", region: "Top US (STEM)", acceptanceRate: "12.9%", competitiveness: "Very High",
-    requirements: ["SAT 1430-1550 or ACT 33-35", "Strong character/values fit", "2 recommendation letters", "Demonstrated interest"],
-    notes: "Catholic university known for tight community, strong Business and Engineering, and legendary football culture.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/e/e2/University_of_Notre_Dame_seal_%282%29.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/c/c9/Main_Building_at_the_University_of_Notre_Dame.jpg", "https://upload.wikimedia.org/wikipedia/commons/c/ca/Notre_Dame_campus_view.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/c/c9/Main_Building_at_the_University_of_Notre_Dame.jpg",
-    virtualTour: "https://www.commonapp.org/explore/university-of-notre-dame"
-  },
-  {
-    id: "vanderbilt", name: "Vanderbilt University", country: "USA", region: "Top US (STEM)", acceptanceRate: "5.1%", competitiveness: "Very High",
-    requirements: ["SAT 1500-1570 or ACT 34-35", "Strong essays", "2 teacher recommendations", "Demonstrated interest"],
-    notes: "Excellent Engineering, Business, and Peabody (Education). Strong financial aid. Nashville location, vibrant campus life.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/2/29/Vanderbilt_University_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/d/da/E._Bronson_Ingram_College.jpg", "https://upload.wikimedia.org/wikipedia/commons/c/ca/The_Wond%27ry.png", "https://upload.wikimedia.org/wikipedia/commons/3/3f/Bicentennial_Oak.png"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/d/da/E._Bronson_Ingram_College.jpg",
-    virtualTour: "https://www.commonapp.org/explore/vanderbilt-university"
-  },
-  {
-    id: "cmu", name: "Carnegie Mellon University", country: "USA", region: "Top US (STEM)", acceptanceRate: "11.3%", competitiveness: "Very High",
-    requirements: ["SAT Math 780+ recommended for CS/Engineering", "Strong portfolio for arts/design programs", "2 recommendation letters", "School-specific supplement essays"],
-    notes: "World-renowned Computer Science program (one of the best globally). Highly competitive CS admit rate is much lower than overall rate.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/b/bb/Carnegie_Mellon_University_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/2/21/Carnegie_Mellon_University_as_seen_from_the_Cathedral_of_Learning.jpg", "https://upload.wikimedia.org/wikipedia/commons/7/78/Carnegie_Mellon_Hamerschlag_Hall_and_Scott_Hall.jpg", "https://upload.wikimedia.org/wikipedia/commons/9/9a/Cmu-africa-aerial-2021.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/2/21/Carnegie_Mellon_University_as_seen_from_the_Cathedral_of_Learning.jpg",
-    virtualTour: "https://www.commonapp.org/explore/carnegie-mellon-university"
-  },
-  {
-    id: "ucla", name: "UCLA", country: "USA", region: "Top US (STEM)", acceptanceRate: "8.6%", competitiveness: "Very High",
-    requirements: ["UC application (not Common App)", "Strong GPA + course rigor", "4 Personal Insight Questions essays", "No letters of recommendation needed"],
-    notes: "Top public university. Excellent Film, Business, Engineering, and Medicine. Uses the UC application system, not Common App.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/0/0d/The_University_of_California_UCLA.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/a/ad/Royce_Hall_post_rain.jpg", "https://upload.wikimedia.org/wikipedia/commons/6/67/Legally_Blonde_filming_location_at_Kerckhoff_Hall_at_UCLA.jpg", "https://upload.wikimedia.org/wikipedia/commons/1/1b/Ronald_Reagan_UCLA_Medical_Center_June_2012_001.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/a/ad/Royce_Hall_post_rain.jpg",
-    virtualTour: "https://www.ucla.edu"
-  },
-  {
-    id: "berkeley", name: "UC Berkeley", country: "USA", region: "Top US (STEM)", acceptanceRate: "11.6%", competitiveness: "Very High",
-    requirements: ["UC application (not Common App)", "Strong GPA + course rigor", "4 Personal Insight Questions essays", "No letters of recommendation needed"],
-    notes: "#1 public university globally by many rankings. World-class Engineering and CS (EECS). Highly competitive for international students.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/a/a1/Seal_of_University_of_California%2C_Berkeley.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/2/24/Berkeley_glade_afternoon.jpg", "https://upload.wikimedia.org/wikipedia/commons/1/1c/Wheeler_Hall%2C_University_of_California%2C_Berkeley.jpg", "https://upload.wikimedia.org/wikipedia/commons/8/85/UCB_Doe_Memorial_Library_oblique_view_dllu.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/2/24/Berkeley_glade_afternoon.jpg",
-    virtualTour: "https://www.berkeley.edu"
-  },
-  {
-    id: "nyu", name: "New York University", country: "USA", region: "Top US (STEM)", acceptanceRate: "8.0%", competitiveness: "High",
-    requirements: ["SAT 1450-1560 or ACT 33-35", "Strong essays + creative portfolio (for Tisch)", "2 recommendation letters", "Demonstrated interest"],
-    notes: "No traditional campus — fully integrated into NYC. Global campuses in Abu Dhabi and Shanghai. Strong Business (Stern), Film (Tisch), and CS.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/1/16/New_York_University_Seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/1/1d/NYC_-_Washington_Square_Park_-_Arch.jpg", "https://upload.wikimedia.org/wikipedia/commons/5/5f/Courant_Institute_of_Mathematical_Sciences_%2848072654781%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/1/1a/NYUAbuDhabiSaadiyat.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/1/1d/NYC_-_Washington_Square_Park_-_Arch.jpg",
-    virtualTour: "https://www.commonapp.org/explore/new-york-university"
-  },
-  {
-    id: "bu", name: "Boston University", country: "USA", region: "Top US (STEM)", acceptanceRate: "10.8%", competitiveness: "High",
-    requirements: ["SAT 1420-1530 or ACT 31-34", "Strong essays", "2 recommendation letters", "Demonstrated interest"],
-    notes: "Strong Communications, Business, and Medicine. Urban campus integrated into Boston. Good balance of selectivity and accessibility.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/f/f5/Boston_University_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/5/52/Marsh_Chapel.jpg", "https://upload.wikimedia.org/wikipedia/commons/8/80/Aerial_Boston_University.jpg", "https://upload.wikimedia.org/wikipedia/commons/e/e6/Boston_at_sunset.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/5/52/Marsh_Chapel.jpg",
-    virtualTour: "https://www.commonapp.org/explore/boston-university"
-  },
-  // More UK
-  {
-    id: "ucl", name: "University College London (UCL)", country: "UK", region: "UK (Top STEM)", acceptanceRate: "~40%", competitiveness: "High",
-    requirements: ["A-Levels: A*AA to AAA depending on course", "Strong personal statement", "Some courses require entrance test", "IGCSE 6-9 in relevant subjects"],
-    notes: "London's largest university by research output. Excellent for Architecture, Medicine, Engineering, and Law. Diverse, global student body.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/c/c2/UCL_Logo%2C_plain_background.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/0/03/Wilkins_Building_1%2C_UCL%2C_London_-_Diliff.jpg", "https://upload.wikimedia.org/wikipedia/commons/d/dc/The_UCL_School_of_Slavonic_and_East_European_Studies.jpg", "https://upload.wikimedia.org/wikipedia/commons/d/d5/Rockefeller_Building%2C_UCL.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/0/03/Wilkins_Building_1%2C_UCL%2C_London_-_Diliff.jpg",
-    virtualTour: "https://www.ucl.ac.uk"
-  },
-  {
-    id: "edinburgh", name: "University of Edinburgh", country: "UK", region: "UK (Top STEM)", acceptanceRate: "~40%", competitiveness: "High",
-    requirements: ["A-Levels: AAA-ABB depending on course", "Strong personal statement", "IGCSE 6-9 in relevant subjects"],
-    notes: "One of Scotland's most prestigious universities. Strong Medicine, Informatics, and Law. Beautiful historic campus.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/7/7a/University_of_Edinburgh_ceremonial_roundel.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/f/fa/The_Temple_of_Fame%2C_McEwan_Hall%2C_Edinburgh%2C_4.jpg", "https://upload.wikimedia.org/wikipedia/commons/3/3c/Informatics_Forum_Atrium_turned.jpg", "https://upload.wikimedia.org/wikipedia/commons/1/1d/Main_Library%2C_George_Square.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/f/fa/The_Temple_of_Fame%2C_McEwan_Hall%2C_Edinburgh%2C_4.jpg",
-    virtualTour: "https://www.ed.ac.uk"
-  },
-  {
-    id: "manchester", name: "University of Manchester", country: "UK", region: "UK (Top STEM)", acceptanceRate: "~56%", competitiveness: "Moderate-High",
-    requirements: ["A-Levels: AAA-ABB depending on course", "Strong personal statement", "IGCSE 6-9 in relevant subjects"],
-    notes: "Largest single-site university in the UK. Strong Engineering, Business, and Sciences. Excellent value with strong research output.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/e/ef/Shield_of_the_University_of_Manchester.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/4/42/Old_Quadrangle%2C_Manchester_1.jpg", "https://upload.wikimedia.org/wikipedia/commons/4/43/The_University_of_Manchester_%28with_snow%29.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/4/42/Old_Quadrangle%2C_Manchester_1.jpg",
-    virtualTour: "https://www.manchester.ac.uk"
-  },
-  {
-    id: "kcl", name: "King's College London", country: "UK", region: "UK (Top STEM)", acceptanceRate: "~25%", competitiveness: "High",
-    requirements: ["A-Levels: AAA-ABB depending on course", "Strong personal statement", "Some courses require entrance test"],
-    notes: "Central London location. Excellent Medicine, Law, and War Studies. Part of the 'Golden Triangle' of UK universities.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/4/41/King%27s_College%2C_London_full_achievement.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/7/70/Strand102.jpg", "https://upload.wikimedia.org/wikipedia/commons/e/ea/Maughan_Chancery_Lane.jpg", "https://upload.wikimedia.org/wikipedia/commons/2/21/The_Maughan_Library%2C_King%27s_College%2C_London.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/7/70/Strand102.jpg",
-    virtualTour: "https://www.kcl.ac.uk"
-  },
-  {
-    id: "lse", name: "London School of Economics (LSE)", country: "UK", region: "UK (Top STEM)", acceptanceRate: "~9%", competitiveness: "Very High",
-    requirements: ["A-Levels: A*AA typical", "Strong personal statement focused on Economics/Social Science", "IGCSE 7-9 in relevant subjects"],
-    notes: "World's leading social science university. Best for Economics, Politics, and Finance. Highly competitive, very academic focus.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/4/42/London_School_of_Economics_Coat_of_Arms.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/7/79/Centre_Building%2C_LSE_from_LSE_Square.jpg", "https://upload.wikimedia.org/wikipedia/commons/0/0d/The_World_Turned_Upside_Down_%28sculpture_by_Mark_Wallinger%29.jpg", "https://upload.wikimedia.org/wikipedia/commons/b/b2/NABuilding.JPG"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/7/79/Centre_Building%2C_LSE_from_LSE_Square.jpg",
-    virtualTour: "https://www.lse.ac.uk"
-  },
-  // Canada
-  {
-    id: "toronto", name: "University of Toronto", country: "Canada", region: "Canada", acceptanceRate: "~40%", competitiveness: "High",
-    requirements: ["High school average 85%+ for competitive programs", "Strong supplementary essays for some programs", "WAEC/IGCSE accepted"],
-    notes: "Canada's top-ranked university. Excellent Medicine, Engineering, and CS. Largest, most diverse campus in Canada.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/0/04/Utoronto_coa.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/d/d8/UofTConvocationHall.jpg", "https://upload.wikimedia.org/wikipedia/commons/6/6f/Simcoe_Hall_%28University_of_Toronto%29_%281%29.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/d/d8/UofTConvocationHall.jpg",
-    virtualTour: "https://www.utoronto.ca"
-  },
-  {
-    id: "mcgill", name: "McGill University", country: "Canada", region: "Canada", acceptanceRate: "~46%", competitiveness: "High",
-    requirements: ["High school average 85%+ for competitive programs", "WAEC/IGCSE accepted", "Personal statement for some programs"],
-    notes: "Canada's most internationally recognized university. Strong Medicine, Law, and Engineering. Beautiful Montreal campus.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/2/29/McGill_University_CoA.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/d/df/Arts_Building%2C_McGill_University%2C_Aug_31_2022.jpg", "https://upload.wikimedia.org/wikipedia/commons/b/bf/Redpath_Museum_and_Lower_Field%2C_McGill_University%2C_July_18%2C_2024.jpg", "https://upload.wikimedia.org/wikipedia/commons/2/26/Montreal_-_McGill_Physics.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/d/df/Arts_Building%2C_McGill_University%2C_Aug_31_2022.jpg",
-    virtualTour: "https://www.mcgill.ca"
-  },
-  {
-    id: "ubc", name: "University of British Columbia (UBC)", country: "Canada", region: "Canada", acceptanceRate: "~50%", competitiveness: "Moderate-High",
-    requirements: ["High school average 80%+ for competitive programs", "Personal Profile essay required", "WAEC/IGCSE accepted"],
-    notes: "Stunning Vancouver campus. Strong Sciences, Business (Sauder), and Forestry. Great quality of life and strong co-op programs.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/4/4e/British_columbia_univ_coat_arms.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/b/ba/Raven-and-the-first-men.jpg", "https://upload.wikimedia.org/wikipedia/commons/8/88/UBC_from_the_Air_8788.jpg", "https://upload.wikimedia.org/wikipedia/commons/8/86/Irving_K._Barber_Library.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/8/88/UBC_from_the_Air_8788.jpg",
-    virtualTour: "https://www.ubc.ca"
-  },
-  {
-    id: "waterloo", name: "University of Waterloo", country: "Canada", region: "Canada", acceptanceRate: "~53%", competitiveness: "High",
-    requirements: ["Strong Math/Science grades for CS/Engineering", "Some programs require supplementary application (CS especially)", "WAEC/IGCSE accepted"],
-    notes: "Canada's #1 school for Computer Science and Engineering. Famous co-op program — students alternate study terms with paid work terms.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/6/6e/University_of_Waterloo_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/8/83/Panorama_MC_green_small.jpg", "https://upload.wikimedia.org/wikipedia/commons/b/b2/Dana_Porter_Library_2.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/8/83/Panorama_MC_green_small.jpg",
-    virtualTour: "https://uwaterloo.ca"
-  },
-  {
-    id: "queens_ca", name: "Queen's University", country: "Canada", region: "Canada", acceptanceRate: "~42%", competitiveness: "Moderate-High",
-    requirements: ["High school average 85%+ for competitive programs", "Supplementary application for some programs", "WAEC/IGCSE accepted"],
-    notes: "Strong Engineering, Business (Smith), and Health Sciences. Known for tight-knit campus community and school spirit in Kingston, Ontario.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/7/70/QueensU_Crest.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/5/58/Granthall.JPG", "https://upload.wikimedia.org/wikipedia/commons/a/a8/Douglas_Library_at_Dusk%2C_Queen%27s_University%2C_Kingston%2C_Canada.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/5/58/Granthall.JPG",
-    virtualTour: "https://www.queensu.ca"
-  },
-  // Malaysia
-  {
-    id: "um", name: "University of Malaya (UM)", country: "Malaysia", region: "Malaysia", acceptanceRate: "Competitive", competitiveness: "Moderate-High",
-    requirements: ["STPM/A-Levels/IB or equivalent good grades", "WAEC/NECO accepted with credit requirements", "Some programs require entrance interview"],
-    notes: "Malaysia's oldest and top-ranked university. Strong Medicine, Engineering, and Law. Affordable for international students compared to Western options.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/8/8f/University_of_Malaya_logo.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/9/95/University_of_Malaya_-_UM_Letters.jpg", "https://upload.wikimedia.org/wikipedia/commons/d/d4/Malaya_University_Faculty_of_Laws_Building.jpg", "https://upload.wikimedia.org/wikipedia/commons/9/91/Tan_Teck_Guan_Building%2C_Aug_07.JPG"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/9/95/University_of_Malaya_-_UM_Letters.jpg",
-    virtualTour: "https://www.um.edu.my"
-  },
-  {
-    id: "utm", name: "Universiti Teknologi Malaysia (UTM)", country: "Malaysia", region: "Malaysia", acceptanceRate: "Competitive", competitiveness: "Moderate",
-    requirements: ["STPM/A-Levels or equivalent with strong Maths/Science", "WAEC/NECO accepted with credit requirements", "Engineering-focused entrance criteria"],
-    notes: "Malaysia's leading technical university. Excellent Engineering and Built Environment programs. Strong industry partnerships.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/8/81/UTM-LOGO.png",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/c/cb/UTM-LOGO-FULL.png"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/c/cb/UTM-LOGO-FULL.png",
-    virtualTour: "https://www.utm.my"
-  },
-  {
-    id: "upm", name: "Universiti Putra Malaysia (UPM)", country: "Malaysia", region: "Malaysia", acceptanceRate: "Competitive", competitiveness: "Moderate",
-    requirements: ["STPM/A-Levels or equivalent good grades", "WAEC/NECO accepted with credit requirements", "Some programs require interview"],
-    notes: "Strong Agriculture, Veterinary Medicine, and Engineering programs. Beautiful spacious campus near Kuala Lumpur.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/a/a3/Coat_of_Arms_of_Universiti_Putra_Malaysia.png",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/d/d6/Anjung_Putra%2C_UPM.jpg", "https://upload.wikimedia.org/wikipedia/commons/7/78/Library_of_UPMKB.jpg", "https://upload.wikimedia.org/wikipedia/commons/3/35/Faculty_of_Engineering%2C_UPM_%28240103-0825%29.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/d/d6/Anjung_Putra%2C_UPM.jpg",
-    virtualTour: "https://www.upm.edu.my"
-  },
-  {
-    id: "taylors", name: "Taylor's University", country: "Malaysia", region: "Malaysia", acceptanceRate: "Moderate-High", competitiveness: "Moderate",
-    requirements: ["A-Levels/IB or equivalent good grades", "WAEC/NECO accepted with credit requirements", "Strong Hospitality/Business/Design programs entrance"],
-    notes: "Top private university in Malaysia. Renowned for Hospitality, Business, and Design. Strong international partnerships with UK/Australian universities for dual degrees.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/f/f6/Logo_of_Taylor%27s_University.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/f/f5/Taylors_Lakeside_Campus.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/f/f5/Taylors_Lakeside_Campus.jpg",
-    virtualTour: "https://university.taylors.edu.my"
-  },
-  {
-    id: "mmu", name: "Multimedia University (MMU)", country: "Malaysia", region: "Malaysia", acceptanceRate: "Moderate-High", competitiveness: "Moderate",
-    requirements: ["A-Levels/STPM or equivalent good grades", "WAEC/NECO accepted with credit requirements", "Strong Engineering/IT entrance criteria"],
-    notes: "Malaysia's first private university focused on technology. Excellent for Computer Science, IT, and Engineering. Strong tech industry connections.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/2/29/Multimedia_University_secondary_logo_2020.png",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/1/1b/MMU_Chancellery_Building.jpg", "https://upload.wikimedia.org/wikipedia/commons/5/5d/Melaka-Campus-mobile.jpg", "https://upload.wikimedia.org/wikipedia/en/5/5c/Multimedia_university_malaysia_mmu_new_pool.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/1/1b/MMU_Chancellery_Building.jpg",
-    virtualTour: "https://www.mmu.edu.my"
-  },
-  // Australia
-  {
-    id: "melbourne", name: "University of Melbourne", country: "Australia", region: "Australia", acceptanceRate: "~70%", competitiveness: "Moderate-High",
-    requirements: ["ATAR equivalent or strong A-Levels/IB", "WAEC/NECO accepted with credit requirements", "Some programs require portfolio/interview"],
-    notes: "Australia's #1 ranked university. Strong Medicine, Law, and Engineering. Beautiful Parkville campus in Melbourne.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/5/50/The_University_of_Melbourne_Logo.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/8/8e/Melbourne_University_grand_building.jpg", "https://upload.wikimedia.org/wikipedia/commons/7/77/The_University_of_Melbourne.JPG"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/8/8e/Melbourne_University_grand_building.jpg",
-    virtualTour: "https://www.unimelb.edu.au"
-  },
-  {
-    id: "anu", name: "Australian National University (ANU)", country: "Australia", region: "Australia", acceptanceRate: "~35%", competitiveness: "High",
-    requirements: ["ATAR equivalent or strong A-Levels/IB", "WAEC/NECO accepted with credit requirements", "Strong essays for some programs"],
-    notes: "Australia's top research university, based in Canberra. Excellent for Politics, International Relations, and Sciences.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/4/4c/Australian_National_University_%28emblem%29.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/c/ca/ANU_School_of_Art.jpg", "https://upload.wikimedia.org/wikipedia/commons/a/a8/Homopolar_anu-MJC.jpg", "https://upload.wikimedia.org/wikipedia/commons/6/6c/AUS_Canberra%2C_Central%2C_Australian_National_University_004.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/6/6c/AUS_Canberra%2C_Central%2C_Australian_National_University_004.jpg",
-    virtualTour: "https://www.anu.edu.au"
-  },
-  {
-    id: "sydney", name: "University of Sydney", country: "Australia", region: "Australia", acceptanceRate: "~30%", competitiveness: "High",
-    requirements: ["ATAR equivalent or strong A-Levels/IB", "WAEC/NECO accepted with credit requirements", "Some programs require portfolio/interview"],
-    notes: "Australia's oldest university (est. 1850). Strong Medicine, Law, and Architecture. Iconic sandstone Quadrangle.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/3/37/The_University_of_Sydney_Logo.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/e/ee/University_of_Sydney%27s_Main_Quadrangle.jpg", "https://upload.wikimedia.org/wikipedia/commons/3/31/Charles_Perkins_Centre%2C_University_of_Sydney.jpg", "https://upload.wikimedia.org/wikipedia/commons/3/3f/USYD_MacLaurin_Hall_A14D_SEP2019.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/e/ee/University_of_Sydney%27s_Main_Quadrangle.jpg",
-    virtualTour: "https://www.sydney.edu.au"
-  },
-  {
-    id: "unsw", name: "UNSW Sydney", country: "Australia", region: "Australia", acceptanceRate: "~30%", competitiveness: "High",
-    requirements: ["ATAR equivalent or strong A-Levels/IB", "WAEC/NECO accepted with credit requirements", "Strong Engineering/CS entrance criteria"],
-    notes: "Top-ranked for Engineering and Computer Science in Australia. Strong industry connections, located in Sydney.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/4/4d/University_of_New_South_Wales_Logo.png",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/1/1c/Old_Main_Building_UNSW_2025-01-05.jpg", "https://upload.wikimedia.org/wikipedia/commons/d/d3/UNSW_library_lawn.jpg", "https://upload.wikimedia.org/wikipedia/commons/3/35/Main_Walkway%2C_Lower_campus_UNSW.jpg", "https://upload.wikimedia.org/wikipedia/commons/1/1a/UNSW_lower_campus.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/1/1c/Old_Main_Building_UNSW_2025-01-05.jpg",
-    virtualTour: "https://www.unsw.edu.au"
-  },
-  {
-    id: "monash", name: "Monash University", country: "Australia", region: "Australia", acceptanceRate: "~40%", competitiveness: "Moderate-High",
-    requirements: ["ATAR equivalent or strong A-Levels/IB", "WAEC/NECO accepted with credit requirements", "Some programs require portfolio/interview"],
-    notes: "Australia's largest university. Strong Medicine, Pharmacy, and Engineering. Multiple global campuses including Malaysia.",
-    logo: "https://upload.wikimedia.org/wikipedia/en/7/74/Monash_University_logo-en.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/1/1d/Clayton_-_Monash_University.jpg", "https://upload.wikimedia.org/wikipedia/commons/6/66/Biomedical_Learning_and_Teaching_Building_-In_Explore-_%2847587403542%29.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/1/1d/Clayton_-_Monash_University.jpg",
-    virtualTour: "https://www.monash.edu"
-  },
-  // More US
-  {
-    id: "gatech", name: "Georgia Institute of Technology", country: "USA", region: "Top US (STEM)", acceptanceRate: "16.0%", competitiveness: "Very High",
-    requirements: ["SAT 1400-1540 or ACT 32-35", "Strong Maths/Science grades", "2 recommendation letters", "Engineering/CS focused essays"],
-    notes: "Top 5 Engineering school in the US. Excellent CS, Robotics, and Aerospace. More accessible than Ivy League with comparable STEM quality.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/6/6b/Georgia_Tech_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/0/01/Georgia_Tech_campus_buildings.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/0/01/Georgia_Tech_campus_buildings.jpg",
-    virtualTour: "https://www.gatech.edu"
-  },
-  {
-    id: "purdue", name: "Purdue University", country: "USA", region: "Top US (STEM)", acceptanceRate: "57.0%", competitiveness: "Moderate-High",
-    requirements: ["SAT 1240-1480 or ACT 26-33", "Strong Maths/Science for Engineering", "2 recommendation letters"],
-    notes: "Famous for Aerospace Engineering — more astronauts than any other university. Great Engineering at a more accessible acceptance rate.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/5/5e/Purdue_University_seal.svg",
-    images: ["https://upload.wikimedia.org/wikipedia/commons/e/ed/Purdue_university_memorial_union.jpg"],
-    image: "https://upload.wikimedia.org/wikipedia/commons/e/ed/Purdue_university_memorial_union.jpg",
-    virtualTour: "https://www.purdue.edu"
-  },
-  // More Nigerian Private
-  {
-    id: "admiralty", name: "Admiralty University of Nigeria (ADUN)", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 160+ typical", "WAEC/NECO: minimum 5 credits incl. English & Maths", "University screening exam"],
-    notes: "Naval-affiliated private university in Delta State. Growing reputation in Engineering, Law, and Sciences. Modern facilities.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.adun.edu.ng"
-  },
-  {
-    id: "caleb", name: "Caleb University", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 160+ typical", "WAEC/NECO: minimum 5 credits incl. English & Maths", "University screening exam"],
-    notes: "Christian mission university in Lagos. Strong Business, Law, and Social Sciences. Good campus environment and career support.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.calebuniversity.edu.ng"
-  },
-  {
-    id: "veritas", name: "Veritas University", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 160+ typical", "WAEC/NECO: minimum 5 credits incl. English & Maths", "University screening exam"],
-    notes: "Catholic university in Abuja. Strong Philosophy, Social Sciences, and Education. Affordable private option for FCT-based students.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.veritas.edu.ng"
-  },
-  {
-    id: "redeemers", name: "Redeemer's University", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 160+ typical", "WAEC/NECO: minimum 5 credits incl. English & Maths", "University screening exam"],
-    notes: "RCCG-affiliated university in Osun State. Strong Natural Sciences, Business, and Humanities. Known for discipline and strong academics.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.run.edu.ng"
-  },
-  {
-    id: "landmark", name: "Landmark University", country: "Nigeria", region: "Nigeria (Top Private)", acceptanceRate: "Moderate", competitiveness: "Moderate",
-    requirements: ["JAMB UTME: 160+ typical", "WAEC/NECO: minimum 5 credits incl. English & Maths", "University screening exam"],
-    notes: "Faith-based university in Kwara State. Strong Agriculture, Engineering, and Business. Focus on entrepreneurship and self-reliance.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.lmu.edu.ng"
-  },
-  // More Nigerian Federal
-  {
-    id: "uniport", name: "University of Port Harcourt (UNIPORT)", country: "Nigeria", region: "Nigeria (Top Federal)", acceptanceRate: "Competitive (Post-UTME based)", competitiveness: "High",
-    requirements: ["JAMB UTME: 180+ for most courses", "WAEC/NECO: minimum 5 credits incl. English & Maths", "Post-UTME screening exam"],
-    notes: "Major federal university in Rivers State. Strong Petroleum Engineering, Chemical Engineering, and Medicine. Oil-sector connections excellent for graduates.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.uniport.edu.ng"
-  },
-  {
-    id: "futa", name: "Federal University of Technology Akure (FUTA)", country: "Nigeria", region: "Nigeria (Top Federal)", acceptanceRate: "Competitive (Post-UTME based)", competitiveness: "Moderate-High",
-    requirements: ["JAMB UTME: 180+ for most courses", "WAEC/NECO: minimum 5 credits incl. English & Maths", "Strong Maths/Science grades", "Post-UTME screening"],
-    notes: "One of Nigeria's top technology-focused federal universities. Excellent Engineering, Computer Science, and Agriculture programs.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.futa.edu.ng"
-  },
-  // Asia
-  {
-    id: "utokyo", name: "University of Tokyo", country: "Japan", region: "Asia", acceptanceRate: "~35% (int'l)", competitiveness: "Very High",
-    requirements: ["Strong academic transcript", "EJU or SAT/IB/A-Level scores depending on program", "English or Japanese proficiency depending on track", "Personal statement"],
-    notes: "Japan's top-ranked university. Strong Engineering, Medicine, and Economics. English-taught programs (PEAK) available for international undergraduates.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.u-tokyo.ac.jp/en/"
-  },
-  {
-    id: "tsinghua", name: "Tsinghua University", country: "China", region: "Asia", acceptanceRate: "~30% (int'l)", competitiveness: "Very High",
-    requirements: ["Strong academic record", "HSK for Chinese-taught programs, TOEFL/IELTS for English-taught", "Personal statement + recommendation letters", "Interview for some programs"],
-    notes: "China's top-ranked university, especially strong in Engineering, Computer Science, and Economics. International admission is holistic, separate from the Gaokao used for domestic students.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.tsinghua.edu.cn/en/"
-  },
-  {
-    id: "nus", name: "National University of Singapore (NUS)", country: "Singapore", region: "Asia", acceptanceRate: "Highly Selective", competitiveness: "Very High",
-    requirements: ["Strong WAEC/IGCSE/A-Level or equivalent results", "SAT/ACT often considered", "Personal statement", "Some programs require portfolio or interview"],
-    notes: "Asia's top-ranked university by several major rankings. Excellent Business, Engineering, and Computing. English-medium instruction throughout.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.nus.edu.sg"
-  },
-  {
-    id: "aiims", name: "All India Institute of Medical Sciences (AIIMS Delhi)", country: "India", region: "Asia", acceptanceRate: "Extremely Selective", competitiveness: "Extreme",
-    requirements: ["NEET entrance exam (for Indian nationals)", "Separate international student quota/process for foreign nationals", "Strong Physics, Chemistry, Biology background"],
-    notes: "India's top medical institution, including renowned Neurosurgery and specialist programs. One of the most competitive medical admissions in the world.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.aiims.edu"
-  },
-  {
-    id: "iitdelhi", name: "Indian Institute of Technology Delhi (IIT Delhi)", country: "India", region: "Asia", acceptanceRate: "Extremely Selective", competitiveness: "Extreme",
-    requirements: ["JEE Advanced (for Indian nationals) or DASA scheme for international/NRI students", "Strong Maths and Physics background", "English proficiency for international applicants"],
-    notes: "One of India's top engineering institutes. International students typically apply through the DASA scheme rather than JEE directly.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://home.iitd.ac.in"
-  },
-  {
-    id: "snu", name: "Seoul National University (SNU)", country: "South Korea", region: "Asia", acceptanceRate: "Highly Selective", competitiveness: "Very High",
-    requirements: ["Strong academic transcript", "TOPIK for Korean-taught programs, TOEFL/IELTS for English-taught", "Personal statement", "Interview for some programs"],
-    notes: "South Korea's top-ranked university. Strong across Engineering, Business, and Natural Sciences, with a growing number of English-taught programs for international students.",
-    logo: "", images: [], image: "",
-    virtualTour: "https://www.snu.ac.kr/en"
-  },
-];
+import { guideColleges as COLLEGES } from "./collegeGuide.js";
 
 const COLLEGE_REGIONS = ["All", ...new Set(COLLEGES.map(c => c.region))];
 
@@ -890,7 +297,7 @@ const IGCSE_GRADE_TO_ACCURACY = { "A*": 90, A: 85, B: 75, C: 65, D: 55, E: 45, F
 function targetToExpectedAccuracy(exam, subject, targets) {
   const t = targets?.[exam];
   if (!t) return null;
-  if (["WAEC", "NECO", "GCE"].includes(exam)) {
+  if (["WAEC", "NECO"].includes(exam)) {
     const grade = t.grades?.[subject];
     return grade ? WAEC_GRADE_TO_ACCURACY[grade] ?? null : null;
   }
@@ -968,7 +375,7 @@ function examTargetHeadline(exam, targets) {
     if (vals.length === 0) return null;
     return `${Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 2) / 2}`;
   }
-  if (["WAEC", "NECO", "GCE", "IGCSE"].includes(exam)) {
+  if (["WAEC", "NECO", "IGCSE"].includes(exam)) {
     const count = (t.subjects || []).length;
     return count > 0 ? `${count} subjects` : null;
   }
@@ -1287,7 +694,7 @@ function HomeScreen({ onStart, onSearch, onNotes, bookmarks, stats, profile, dai
                 <ExamLogo exam={exam} size={36} />
                 <div>
                   <div style={{ fontSize: 13, fontWeight: 700, color: "#F0F2FF", marginBottom: 2 }}>{exam}</div>
-                  <div style={S.small}>{getPracticeEligibleQuestions(QUESTIONS, publishedContent).filter(q => q.exam === exam).length} approved questions</div>
+                  <div style={S.small}>{getPracticeEligibleQuestions(QUESTIONS, publishedContent).filter(q => q.exam === exam).length} questions available</div>
                 </div>
               </button>
             ))}
@@ -1314,7 +721,7 @@ function HomeScreen({ onStart, onSearch, onNotes, bookmarks, stats, profile, dai
 // ── QUIZ CONFIG SCREEN ─────────────────────────────────────────────────────────
 const MOCK_ELIGIBLE = ["WAEC", "JAMB", "NECO"];
 
-function PracticeSetup({ profile, publishedContent, defaultExam, defaultSubject, defaultTopic, onBegin, onBack }) {
+function PracticeSetup({ profile, publishedContent, defaultExam, defaultSubject, defaultTopic, onBegin, onBack, onOpenLearn }) {
    const myExams = Array.isArray(profile?.exams) ? profile.exams : [];
   const [exam, setExam] = useState(defaultExam || myExams[0] || "WAEC");
   const [subjects, setSubjects] = useState(defaultSubject ? [defaultSubject] : []);
@@ -1332,24 +739,25 @@ function PracticeSetup({ profile, publishedContent, defaultExam, defaultSubject,
   // falls back to the full master list if they never set targets for this exam
   // (e.g. picked it as an exam but skipped/hasn't done its config step).
   const practiceQuestions = getPracticeEligibleQuestions(QUESTIONS, publishedContent);
-  const allSubjectsForExam = [...new Set(practiceQuestions.filter(q => q.exam === exam).map(q => q.subject))];
+  const examConfig = getExamConfig(exam);
+  const configuredSubjects = (examConfig?.subjects || []).map(({ name }) => name);
   const onboardedSubjects = (() => {
     const t = profile?.targets?.[exam];
     if (!t) return null;
     if (exam === "JAMB") {
-      const extras = t.subjects || [];
-      return extras.length > 0 ? ["English Language", ...extras] : null;
+      return t.subjects?.length ? selectedExamSubjects(profile, exam, EXAM_LIST) : null;
     }
-    if (["WAEC", "NECO", "GCE", "IGCSE"].includes(exam)) {
-      return (t.subjects || []).length > 0 ? t.subjects : null;
+    if (["WAEC", "NECO", "IGCSE"].includes(exam)) {
+      const selected = (t.subjects || []).map((name) => exam === "IGCSE" && name === "English Language" ? "English" : name);
+      return selected.length > 0 ? selected : null;
     }
     return null; // SAT/ACT/IELTS aren't subject-checklist exams
   })();
   const subjectsForExam = onboardedSubjects
-    ? allSubjectsForExam.filter(s => onboardedSubjects.includes(s))
-    : allSubjectsForExam;
+    ? configuredSubjects.filter(s => onboardedSubjects.includes(s))
+    : configuredSubjects;
   const singleSubject = subjects.length === 1 ? subjects[0] : null;
-  const topicsForSubject = singleSubject ? ["All Topics", ...new Set(practiceQuestions.filter(q => q.exam === exam && q.subject === singleSubject).map(q => q.topic))] : ["All Topics"];
+  const topicsForSubject = singleSubject ? ["All Topics", ...getEligiblePracticeTopics(exam, singleSubject, QUESTIONS, publishedContent)] : ["All Topics"];
   const yearsAvailable = ["All Years", ...new Set(practiceQuestions.filter(q =>
     q.exam === exam &&
     (subjects.length === 0 || subjects.includes(q.subject)) &&
@@ -1362,6 +770,8 @@ function PracticeSetup({ profile, publishedContent, defaultExam, defaultSubject,
     (!singleSubject || topic === "All Topics" || q.topic === topic) &&
     (year === "All Years" || q.year === year)
   );
+
+  const eligibleSubjectsForExam = new Set(practiceQuestions.filter((q) => q.exam === exam).map((q) => q.subject));
 
   const countOptions = [...new Set([5, 10, 20, ...(available.length > 0 && available.length < 5 ? [available.length] : [])])];
 
@@ -1406,7 +816,7 @@ function PracticeSetup({ profile, publishedContent, defaultExam, defaultSubject,
                 <div style={{ width: 18, height: 18, borderRadius: 5, border: `1.5px solid ${subjects.includes(s) ? "#3B82F6" : "#4A5568"}`, backgroundColor: subjects.includes(s) ? "#3B82F6" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   {subjects.includes(s) && <Icon name="check" size={12} color="#fff" />}
                 </div>
-                <span style={{ fontSize: 14, color: "#F0F2FF", fontWeight: 600 }}>{s}</span>
+                <span style={{ fontSize: 14, color: "#F0F2FF", fontWeight: 600 }}>{s}{eligibleSubjectsForExam.has(s) ? "" : " · no questions yet"}</span>
               </button>
             ))}
           </div>
@@ -1469,6 +879,7 @@ function PracticeSetup({ profile, publishedContent, defaultExam, defaultSubject,
           <div style={S.row(8)}>
             <Icon name="info" size={16} color="#3B82F6" />
             <span style={{ ...S.body, fontSize: 13 }}><b style={{ color: "#F0F2FF" }}>{available.length}</b> questions match your filters · {modeLabel} · {timeLabel}</span>
+            {available.length === 0 && <div role="status" style={{ marginTop: 10 }}><p style={S.body}>This selection has no practice questions yet. You can still continue with an AceBoard learning note.</p><button type="button" style={{ ...S.btnSmall(true), marginTop: 8 }} onClick={() => onOpenLearn(exam, singleSubject, topic)}>Open this subject in Learn</button></div>}
           </div>
         </div>
 
@@ -1545,7 +956,7 @@ function TimerRing({ timeLeft, totalSeconds, size = 44 }) {
 }
 
 // ── QUIZ SCREEN ───────────────────────────────────────────────────────────────
-function QuizScreen({ config, publishedContent, bookmarks, onToggleBookmark, onFinish, onBack }) {
+function QuizScreen({ uid, config, publishedContent, bookmarks, onToggleBookmark, onFinish, onBack }) {
   const pool = getPracticeEligibleQuestions(QUESTIONS, publishedContent).filter(q =>
     (Array.isArray(config.questionIds) ? config.questionIds.includes(q.id) : q.exam === config.exam) &&
     (!config.subjects || config.subjects.length === 0 || config.subjects.includes(q.subject)) &&
@@ -1572,6 +983,7 @@ function QuizScreen({ config, publishedContent, bookmarks, onToggleBookmark, onF
   const [reportSent, setReportSent] = useState(false);
 
   useEffect(() => {
+    if (!pool.length) return undefined;
     if ((config.mode === "exam" || config.mode === "mock") && timeLeft > 0) {
       timerRef.current = setInterval(() => setTimeLeft(t => {
         if (t <= 1) { clearInterval(timerRef.current); finish(); return 0; }
@@ -1582,7 +994,7 @@ function QuizScreen({ config, publishedContent, bookmarks, onToggleBookmark, onF
   }, []);
 
   const q = pool[idx];
-  const isBookmarked = bookmarks.includes(q.id);
+  const isBookmarked = q ? bookmarks.includes(q.id) : false;
 
   const formatTime = (s) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 
@@ -1686,6 +1098,8 @@ function QuizScreen({ config, publishedContent, bookmarks, onToggleBookmark, onF
   const optLabel = ["A", "B", "C", "D"];
   const progress = ((idx) / pool.length) * 100;
 
+  if (!q) return <div style={S.screen}><div style={{ ...S.header, ...S.px }}><button className="ab-back-link" onClick={onBack}>Back</button><h1 style={{ ...S.h1, marginTop: 16 }}>No questions</h1><p style={S.body}>No questions are available for this session. Return to practice setup or choose a lesson.</p><button style={S.btnPrimary} onClick={onBack}>Return to practice setup</button></div></div>;
+
   return (
     <div style={S.screen}>
       {/* Top bar */}
@@ -1735,6 +1149,7 @@ function QuizScreen({ config, publishedContent, bookmarks, onToggleBookmark, onF
         {/* Question */}
         <div style={{ ...S.card, padding: "18px" }}>
           <p style={{ fontSize: 15, lineHeight: 1.7, color: "#E2E8F0", margin: 0, fontWeight: 500 }}>{getQuestionText(q)}</p>
+          {["WAEC","NECO","IELTS"].includes(q.exam) && <Working page={uid+":practice:"+q.exam+":"+q.id} exam={q.exam}/>}
         </div>
 
         {/* Options */}
@@ -2491,223 +1906,24 @@ function ContributionHeatmap({ dailyActivity }) {
 }
 
 
-function AnalyticsScreen({ stats, allHistory, profile, dailyActivity, subjectStats }) {
-  const pct = stats.total ? Math.round((stats.correct / stats.total) * 100) : 0;
-  const hasActivity = stats.total > 0;
-  const streak = computeStreak(dailyActivity);
-  const last7 = getLast7Days(dailyActivity);
-  const weekData = last7.map(d => (d.total > 0 ? Math.round((d.correct / d.total) * 100) : 0));
-  const weekDayLabels = last7.map(d => days[d.date.getDay() === 0 ? 6 : d.date.getDay() - 1]);
-  const maxVal = Math.max(...weekData, 1);
-  const rankTitle = !hasActivity ? "New Scholar" : pct >= 80 ? "Top Scholar" : pct >= 60 ? "Rising Scholar" : "Dedicated Scholar";
-
-  return (
-    <div style={S.screen}>
-      <div style={S.header}>
-        <span style={S.label}>Your Progress</span>
-        <h1 style={{ ...S.h1, marginTop: 6, fontSize: 24 }}>Analytics</h1>
-      </div>
-
-      <div style={{ ...S.px, ...S.gap(14) }}>
-        {/* Rank card */}
-        <div style={{ ...S.card, background: "linear-gradient(135deg, #1E3A5F 0%, #0D1326 100%)" }}>
-          <style>{`
-            @keyframes rankIconShine {
-              0% { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
-              8% { opacity: 0.85; }
-              22% { opacity: 0.85; }
-              32% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
-              100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
-            }
-          `}</style>
-          <div style={S.row(12)}>
-            <div style={{ position: "relative", width: 46, height: 46, borderRadius: 14, backgroundColor: "#0A1628", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 22, overflow: "hidden" }}>
-              <span style={{ zIndex: 1 }}>🎓</span>
-              <div style={{
-                position: "absolute", top: 0, left: 0, width: "45%", height: "100%",
-                background: "linear-gradient(75deg, transparent, rgba(255,255,255,0.55), transparent)",
-                animation: "rankIconShine 3400ms ease-in-out 0ms infinite",
-                pointerEvents: "none",
-              }} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
-                <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.01em" }}>{rankTitle}</span>
-              </div>
-              <div style={S.small}>Rank rises as your streak and accuracy grow</div>
-            </div>
-          </div>
-        </div>
-
-        {/* Summary */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
-          {[
-            { label: "Total Answered", val: stats.total, icon: "book", color: "#3B82F6", info: "Total questions you've answered across every subject and exam, all-time." },
-            { label: "Correct", val: stats.correct, icon: "check", color: "#22C55E", info: "How many of those answered questions you got right, all-time." },
-            { label: "Accuracy", val: `${pct}%`, icon: "star", color: "#F59E0B", info: "Your overall correct rate: Correct ÷ Answered, all-time." },
-            { label: "Streak", val: streak > 0 ? `${streak} day${streak === 1 ? "" : "s"} 🔥` : "0 days", icon: "fire", color: "#F97316", info: "Consecutive days you've answered at least one question. Stays alive as long as you show up daily." },
-          ].map(({ label, val, icon, color, info }) => (
-            <div key={label} style={{ ...S.card, padding: "14px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <Icon name={icon} size={16} color={color} />
-                <InfoTooltip text={info} />
-              </div>
-              <div style={{ fontSize: 24, fontWeight: 800, margin: "6px 0 2px", color, letterSpacing: "-0.02em" }}>{val}</div>
-              <div style={S.small}>{label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* Contribution heatmap */}
-        <ContributionHeatmap dailyActivity={dailyActivity} />
-
-        {/* Weekly chart */}
-        <div style={S.card}>
-          <p style={{ ...S.label, marginBottom: 14 }}>This Week's Accuracy</p>
-          <div style={{ display: "flex", alignItems: "flex-end", gap: 8, height: 90 }}>
-            {weekData.map((v, i) => (
-              <div key={i} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                <span style={{ fontSize: 10, color: "#64748B", fontWeight: 600 }}>{last7[i].total > 0 ? `${v}%` : "—"}</span>
-                <div style={{ width: "100%", height: `${(v / maxVal) * 70}px`, backgroundColor: i === 6 ? "#3B82F6" : "#1E2A4A", borderRadius: "4px 4px 0 0", transition: "height 0.4s" }} />
-                <span style={{ fontSize: 10, color: "#64748B" }}>{weekDayLabels[i]}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Weak areas */}
-        <div style={S.card}>
-          <p style={{ ...S.label, marginBottom: 12 }}>Focus Areas</p>
-          {hasActivity ? (
-            <div style={S.gap(12)}>
-              {/* Populated once real per-topic data exists from completed quizzes */}
-              <p style={{ ...S.body, fontSize: 13 }}>Keep practicing — focus areas appear here once you've answered questions across a few different topics.</p>
-            </div>
-          ) : (
-            <div style={{ textAlign: "center", padding: "20px 8px" }}>
-              <div style={{ fontSize: 32, marginBottom: 8 }}>🎯</div>
-              <p style={{ ...S.body, fontSize: 13, margin: 0 }}>Take your first practice session to see which topics need more attention.</p>
-            </div>
-          )}
-        </div>
-
-        {/* Exam Readiness — real per-subject breakdown vs onboarding targets */}
-        {profile?.targets && (profile?.exams || []).some(e => profile.targets[e]) && (
-          <div style={S.gap(14)}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <p style={{ ...S.label, margin: 0 }}>Exam Readiness</p>
-              <InfoTooltip text="Readiness % compares your recent accuracy per subject against the grade/score you set as your target. 100% means you're currently performing at or above your goal." />
-            </div>
-            {(profile.exams || []).map(exam => {
-              const t = profile.targets[exam];
-              if (!t) return null;
-              const readinessData = getExamReadiness(exam, profile.targets, subjectStats);
-              if (!readinessData) return null;
-              const { rows, overallReadiness } = readinessData;
-              return (
-                <div key={exam} style={S.card}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>
-                    <ExamLogo exam={exam} size={36} />
-                    <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: "#F0F2FF" }}>{exam}</div>
-                      <div style={S.small}>{examTargetHeadline(exam, profile.targets) || "Target set"}</div>
-                    </div>
-                    {overallReadiness != null && (
-                      <div style={{ textAlign: "right" }}>
-                        <div style={{ fontSize: 20, fontWeight: 800, color: overallReadiness >= 90 ? "#22C55E" : overallReadiness >= 60 ? "#3B82F6" : "#F97316" }}>
-                          {overallReadiness}%
-                        </div>
-                        <div style={{ fontSize: 10, color: "#7C8AA5" }}>ready</div>
-                      </div>
-                    )}
-                  </div>
-                  {exam === "ACT" ? (
-                    <p style={{ fontSize: 12, color: "#7C8AA5" }}>Answer some ACT practice questions to see your readiness.</p>
-                  ) : (
-                    <div style={S.gap(10)}>
-                      {rows.map(row => (
-                        <div key={row.subject}>
-                          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}>
-                            <span style={{ fontSize: 12, color: "#E2E8F0", fontWeight: 600 }}>{row.subject}</span>
-                            <span style={{ fontSize: 11, color: "#7C8AA5" }}>
-                              {row.current != null ? `${row.current}% now` : "no data yet"}
-                              {row.gap != null && row.gap > 0 && ` · ${row.gap}% to go`}
-                            </span>
-                          </div>
-                          <div style={{ height: 6, borderRadius: 3, backgroundColor: "#1E2A4A", overflow: "hidden" }}>
-                            <div style={{
-                              height: "100%",
-                              width: `${row.readiness ?? 0}%`,
-                              backgroundColor: (row.readiness ?? 0) >= 90 ? "#22C55E" : (row.readiness ?? 0) >= 60 ? "#3B82F6" : "#F97316",
-                              transition: "width 400ms ease",
-                            }} />
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+function AnalyticsScreen({ profile, subjectStats, onOpenLegacy }) {
+  const examIds = Array.isArray(profile?.exams) ? profile.exams : [];
+  const [examId, setExamId] = useState(examIds[0] || "");
+  useEffect(() => { if (!examIds.includes(examId)) setExamId(examIds[0] || ""); }, [profile?.exams?.join("|"), examId]);
+  const rows = Object.entries(subjectStats || {}).filter(([key]) => key.startsWith(`${examId}::`)).map(([key, value]) => {
+    const subject = key.slice(examId.length + 2);
+    const log = Array.isArray(value?.log) ? value.log : [];
+    const correct = log.filter(Boolean).length;
+    return { subject, total: log.length, correct, accuracy: log.length ? Math.round(correct / log.length * 100) : null };
+  }).filter((row) => row.total > 0).sort((a, b) => (a.accuracy ?? 100) - (b.accuracy ?? 100));
+  const total = rows.reduce((sum, row) => sum + row.total, 0);
+  const correct = rows.reduce((sum, row) => sum + row.correct, 0);
+  const accuracy = total ? Math.round(correct / total * 100) : null;
+  return <main className="ab-page ab-learning-page ab-progress-page"><section className="ab-subpage-hero"><div><span className="ab-eyebrow">{examId} · PROGRESS</span><h1>Your <em>progress</em></h1><p>Based on your last 50 answers in each subject.</p></div>{examIds.length > 1 && <label className="ab-progress-exam-select"><span>Exam</span><select className="ab-select" value={examId} onChange={(event) => setExamId(event.target.value)}>{EXAM_LIST.filter((exam) => examIds.includes(exam.id)).map((exam) => <option key={exam.id} value={exam.id}>{exam.displayName}</option>)}</select></label>}</section>
+    {examIds.length ? <><section className="ab-progress-summary"><article className="ab-panel"><span className="ab-eyebrow">ANSWERS</span><strong>{total}</strong><span>recorded for {examId}</span></article><article className="ab-panel"><span className="ab-eyebrow">CORRECT</span><strong>{correct}</strong><span>from recent subject logs</span></article><article className="ab-panel"><span className="ab-eyebrow">ACCURACY</span><strong>{accuracy === null ? "—" : `${accuracy}%`}</strong><span>{accuracy === null ? "No answer history yet" : "across recorded subjects"}</span></article></section>
+    <section className="ab-progress-subjects"><div className="ab-section-heading"><div><span className="ab-eyebrow">SUBJECT HISTORY</span><h2>{rows.length ? "Recent performance" : "No practice history yet"}</h2></div></div>{rows.length ? rows.map((row) => <article className="ab-progress-subject" key={row.subject}><div><strong>{row.subject}</strong><span>{row.correct} correct of {row.total} recent answers · {row.accuracy}%</span></div><div className="ab-progress-track"><span style={{ width: `${row.accuracy}%` }}/></div><button className="ab-text-button" onClick={() => onOpenLegacy("practice")}>Practice →</button></article>) : <div className="ab-empty-state"><p>Complete a practice set to see your strongest subjects and what to revisit.</p><button className="ab-button ab-button-dark" onClick={() => onOpenLegacy("practice")}>Open {examId} practice</button><button className="ab-button ab-button-light" onClick={() => onOpenLegacy("learn")}>Open syllabus</button></div>}</section></> : <div className="ab-empty-state"><h2>No exam is selected</h2><p>Choose an exam to see progress for its practice sessions.</p><button className="ab-button ab-button-dark" onClick={() => onOpenLegacy("exam-selection")}>Choose exams</button></div>}
+  </main>;
 }
-
-// ── BOOKMARKS SCREEN ──────────────────────────────────────────────────────────
-function BookmarksScreen({ bookmarks, onToggleBookmark, onStartBookmarkQuiz, profile, practiceEligibleIds = [] }) {
-  const selectedExams = Array.isArray(profile?.exams) ? profile.exams : [];
-  const saved = QUESTIONS.filter(q => bookmarks.includes(q.id) && selectedExams.includes(q.exam));
-  const canPracticeSaved = saved.some((question) => practiceEligibleIds.includes(question.id));
-
-  return (
-    <div style={S.screen}>
-      <div style={S.header}>
-        <span style={S.label}>Saved Questions</span>
-        <h1 style={{ ...S.h1, marginTop: 6, fontSize: 24 }}>Bookmarks</h1>
-      </div>
-      <div style={{ ...S.px, ...S.gap(12) }}>
-        {saved.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 20px" }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>🔖</div>
-            <h3 style={{ ...S.h2, marginBottom: 8 }}>No bookmarks yet</h3>
-            <p style={S.body}>Tap the bookmark icon during a quiz to save questions for review.</p>
-          </div>
-        ) : (
-          <>
-            {canPracticeSaved && (
-              <button style={S.btnPrimary} onClick={onStartBookmarkQuiz}>
-                Practice Bookmarked Questions ({saved.length})
-              </button>
-            )}
-            {saved.map(q => (
-              <div key={q.id} style={S.card}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ ...S.row(6), marginBottom: 8 }}>
-                      <span style={S.pill()}>{q.exam}</span>
-                      <span style={S.pill("#1A1A2E", "#8B5CF6")}>{q.subject}</span>
-                    </div>
-                    <p style={{ fontSize: 14, color: "#E2E8F0", lineHeight: 1.5, margin: "0 0 8px" }}>{getQuestionText(q)}</p>
-                    <p style={S.small}>{q.source}</p>
-                  </div>
-                  <button onClick={() => onToggleBookmark(q.id)} style={{ background: "none", border: "none", cursor: "pointer", flexShrink: 0 }}>
-                    <Icon name="bookmark" size={20} color="#3B82F6" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </>
-        )}
-      </div>
-    </div>
-  );
-}
-
-// ── ABOUT SCREEN ──────────────────────────────────────────────────────────────
-// ── COLLEGES SCREEN ───────────────────────────────────────────────────────────
 function CollegeSlideshow({ colleges, onSelect }) {
   const [idx, setIdx] = useState(0);
   const ref = useRef(null);
@@ -2756,11 +1972,11 @@ function CollegeDetail({ college, onBack }) {
           <img src={imgs[imgIdx]} alt={college.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         ) : (
           <div style={{ width: "100%", height: "100%", background: "linear-gradient(135deg, #1E3A5F 0%, #0D1326 100%)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ fontSize: 48, fontWeight: 900, color: "#3B82F6", opacity: 0.5 }}>{college.name.charAt(0)}</span>
+            <span style={{ fontSize: 48, fontWeight: 900, color: "var(--accent)", opacity: 0.5 }}>{college.name.charAt(0)}</span>
           </div>
         )}
         <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(8,13,30,0.3) 0%, #080D1E 100%)" }} />
-        <button onClick={onBack} style={{ position: "absolute", top: 52, left: 20, background: "rgba(13,19,38,0.8)", border: "none", borderRadius: 10, padding: 8, cursor: "pointer" }}>
+        <button aria-label="Back to colleges" onClick={onBack} style={{ position: "absolute", top: 52, left: 20, background: "rgba(13,19,38,0.8)", border: "none", borderRadius: 10, padding: 8, cursor: "pointer" }}>
           <Icon name="arrow_left" size={18} color="#fff" />
         </button>
         {/* Image dots */}
@@ -2782,18 +1998,18 @@ function CollegeDetail({ college, onBack }) {
 
       <div style={{ ...S.px, ...S.gap(14), marginTop: 16 }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-          <div style={{ ...S.card, padding: 14 }}>
-            <div style={S.small}>Acceptance Rate</div>
+          <div style={{ ...S.card,backgroundColor:"var(--soft)",borderColor:"var(--line)", padding: 14 }}>
+            <div style={{color:"var(--muted)"}}>Acceptance Rate</div>
             <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4 }}>{college.acceptanceRate}</div>
           </div>
-          <div style={{ ...S.card, padding: 14 }}>
-            <div style={S.small}>Competitiveness</div>
+          <div style={{ ...S.card,backgroundColor:"var(--soft)",borderColor:"var(--line)", padding: 14 }}>
+            <div style={{color:"var(--muted)"}}>Competitiveness</div>
             <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: compColor }}>{college.competitiveness}</div>
           </div>
         </div>
 
-        <div style={S.card}>
-          <p style={{ ...S.label, marginBottom: 12 }}>Entry Requirements</p>
+        <div className="example">
+          <p style={{ ...S.label,color:"var(--accent)", marginBottom: 12 }}>Entry Requirements</p>
           <div style={S.gap(10)}>
             {college.requirements.map((r, i) => (
               <div key={i} style={S.row(10)}>
@@ -2804,23 +2020,23 @@ function CollegeDetail({ college, onBack }) {
           </div>
         </div>
 
-        <div style={{ backgroundColor: "#0D1E3D", border: "1px solid #1E3A5F", borderRadius: 14, padding: 16 }}>
+        <div style={{ backgroundColor: "var(--tint)", border: "1px solid var(--line)", borderRadius: 14, padding: 16 }}>
           <div style={{ ...S.row(8), marginBottom: 6 }}>
             <Icon name="info" size={15} color="#3B82F6" />
-            <span style={{ fontSize: 13, fontWeight: 700, color: "#3B82F6" }}>Insider Note</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: "var(--accent)" }}>Insider Note</span>
           </div>
-          <p style={{ ...S.body, fontSize: 13, margin: 0 }}>{college.notes}</p>
+          <p style={{ ...S.body,color:"var(--muted)", fontSize: 13, margin: 0 }}>{college.notes}</p>
         </div>
 
         {college.virtualTour && (
           <a href={college.virtualTour} target="_blank" rel="noopener noreferrer"
             style={{
               display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-              backgroundColor: "#0D1326", border: "1.5px solid #3B82F6", borderRadius: 14,
+              backgroundColor: "var(--soft)", border: "1.5px solid #3B82F6", borderRadius: 14,
               padding: "14px 20px", textDecoration: "none", cursor: "pointer"
             }}>
             <span style={{ fontSize: 20 }}>🎓</span>
-            <span style={{ fontSize: 15, fontWeight: 700, color: "#3B82F6" }}>Explore Campus</span>
+            <span style={{ fontSize: 15, fontWeight: 700, color: "var(--accent)" }}>Explore Campus</span>
           </a>
         )}
 
@@ -2843,12 +2059,11 @@ function CollegeLogo({ college, size = 56, imgSize = 44 }) {
     </div>
   );
 }
-function CollegesScreen({ profile, onManageProfile }) {
+function CollegesScreen({ profile }) {
   const [region, setRegion] = useState("All");
   const [selected, setSelected] = useState(null);
   const [search, setSearch] = useState("");
   const destinations = profile?.destinations || [];
-  const wantsNG = destinations.includes("Nigeria");
   const scopedColleges = collegesForDestinations(COLLEGES, destinations);
   const scopedRegions = ["All", ...new Set(scopedColleges.map(c => c.region))];
   const filtered = scopedColleges.filter(c =>
@@ -2858,780 +2073,91 @@ function CollegesScreen({ profile, onManageProfile }) {
   if (selected) return <CollegeDetail college={selected} onBack={() => setSelected(null)} />;
   return (
     <div style={S.screen}>
-      <div style={S.header}>
-        <span style={S.label}>Plan Ahead</span>
-        <h1 style={{ ...S.h1, marginTop: 6, fontSize: 24 }}>Colleges</h1>
-      </div>
+      <div className="kicker">Admissions</div><h1>College <em>guide</em></h1>
       <div style={{ ...S.px, ...S.gap(14) }}>
         {scopedColleges.length > 0 && <CollegeSlideshow colleges={scopedColleges.slice(0, 5)} onSelect={setSelected} />}
         <div style={{ position: "relative" }}>
           <div style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }}><Icon name="search" size={16} color="#64748B" /></div>
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search for a school..."
-            style={{ width: "100%", padding: "12px 14px 12px 40px", backgroundColor: "#111827", border: "1px solid #1E2A4A", borderRadius: 12, color: "#fff", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+            style={{ width: "100%", padding: "12px 14px 12px 40px", backgroundColor: "var(--soft)", border: "1px solid var(--line)", borderRadius: 12, color: "var(--ink)", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
         </div>
-        {wantsNG && (
-          <div style={S.card}>
-            <p style={{ ...S.label, marginBottom: 12 }}>🇳🇬 Nigerian Admissions Portals</p>
-            <div style={S.gap(8)}>
-              {[
-                { name: "JAMB CAPS / Admission Status", url: "https://efacility.jamb.gov.ng", note: "Check status, accept offers, print letter" },
-                { name: "WAEC Result Checker", url: "https://www.waecdirect.org", note: "Official WASSCE result checking portal" },
-                { name: "NECO Result Portal", url: "https://results.neco.gov.ng", note: "Official NECO SSCE result checking portal" },
-              ].map(p => (
-                <a key={p.name} href={p.url} target="_blank" rel="noopener noreferrer"
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", textDecoration: "none", padding: "12px 14px", backgroundColor: "#111827", borderRadius: 12, border: "1px solid #1E2A4A" }}>
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#F0F2FF" }}>{p.name}</div>
-                    <div style={{ ...S.small, marginTop: 2 }}>{p.note}</div>
-                  </div>
-                  <Icon name="external" size={16} color="#3B82F6" />
-                </a>
-              ))}
-            </div>
-          </div>
-        )}
         <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
-          {scopedRegions.map(r => <button key={r} style={{ ...S.btnSmall(region === r), flexShrink: 0 }} onClick={() => setRegion(r)}>{r}</button>)}
+          {scopedRegions.map(r => <button key={r} aria-pressed={region === r} style={{flexShrink:0}} onClick={() => setRegion(r)}>{r}</button>)}
         </div>
         <div style={S.gap(10)}>
           {filtered.map(c => {
             const compColor = { Extreme: "#EF4444", "Very High": "#F97316", High: "#F59E0B", Moderate: "#22C55E" }[c.competitiveness] || "#3B82F6";
             return (
-              <button key={c.id} onClick={() => setSelected(c)} style={{ ...S.cardAlt, display: "flex", gap: 12, cursor: "pointer", textAlign: "left", padding: 12, alignItems: "center" }}>
+              <button key={c.id} onClick={() => setSelected(c)} style={{ background:"var(--paper)",color:"var(--ink)",borderColor:"var(--line)", display: "flex", gap: 12, cursor: "pointer", textAlign: "left", padding: 12, alignItems: "center" }}>
                 <CollegeLogo college={c} size={56} imgSize={44} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#F0F2FF" }}>{c.name}</div>
-                  <div style={{ ...S.small, marginTop: 2 }}>{c.country} · {c.acceptanceRate}</div>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)" }}>{c.name}</div>
+                  <div style={{ ...S.small,color:"var(--muted)",marginTop:2 }}>{c.country} · {c.acceptanceRate}</div>
                 </div>
                 <span style={{ ...S.pill(`${compColor}22`, compColor), flexShrink: 0 }}>{c.competitiveness}</span>
               </button>
             );
           })}
-          {filtered.length === 0 && <div style={{ textAlign: "center", padding: "40px 20px" }}><p style={S.body}>{destinations.length ? "No schools match your search in the destinations you selected." : "Choose study destinations in your profile to personalize school discovery."}</p>{!destinations.length && <button style={S.btnPrimary} onClick={onManageProfile}>Choose destinations</button>}</div>}
+          {filtered.length === 0 && <div style={{ textAlign: "center", padding: "40px 20px" }}><p style={{color:"var(--muted)"}}>{destinations.length ? "No schools match your search in the destinations you selected." : <a href="/?page=college-guide" style={{color:"var(--accent)"}}>Choose a country in the College Guide →</a>}</p></div>}
         </div>
       </div>
     </div>
   );
 }
 
-// ── QUESTION SEARCH ───────────────────────────────────────────────────────────
-function QuestionSearchScreen({ onBack, profile, publishedContent }) {
-  const [examFilter, setExamFilter] = useState("All");
-  const [subjectFilter, setSubjectFilter] = useState("All Subjects");
-  const [keyword, setKeyword] = useState("");
-  const [selected, setSelected] = useState(null);
-  const userExams = profile?.exams || [];
-  const eligibleQuestions = getPracticeEligibleQuestions(QUESTIONS, publishedContent);
-  const scopedQs = eligibleQuestions.filter(q => userExams.includes(q.exam));
-  const normalizedKeyword = normalizeQuestionSearchText(keyword);
-  const examOptions = ["All", ...new Set(scopedQs.map(q => q.exam))];
-  const subjectOptions = ["All Subjects", ...new Set(scopedQs.filter(q => examFilter === "All" || q.exam === examFilter).map(q => q.subject))];
-  const filtered = scopedQs.filter(q =>
-    (examFilter === "All" || q.exam === examFilter) &&
-    (subjectFilter === "All Subjects" || q.subject === subjectFilter) &&
-    (normalizedKeyword === "" || (QUESTION_SEARCH_TEXT_BY_ID.get(q.id) || buildQuestionSearchText(q)).includes(normalizedKeyword))
-  );
-  if (selected) return (
-    <div style={S.screen}>
-      <div style={S.header}>
-        <button onClick={() => setSelected(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#3B82F6", padding: 0, marginBottom: 10 }}>
-          <div style={{ ...S.row(9), padding: "6px 0" }}><Icon name="arrow_left" size={18} color="#3B82F6" /><span style={{ fontSize: 14, fontWeight: 600 }}>Back to Search</span></div>
-        </button>
-      </div>
-      <div style={{ ...S.px, ...S.gap(14) }}>
-        <div style={S.row(6)}><span style={S.pill()}>{selected.topic}</span><span style={S.pill("#111827", "#64748B")}>{selected.year}</span></div>
-        <div style={{ ...S.card, padding: 18 }}><p style={{ fontSize: 15, lineHeight: 1.7, margin: 0 }}>{getQuestionText(selected)}</p></div>
-        {selected.image && <img src={selected.image} alt="" style={{ width: "100%", borderRadius: 12 }} />}
-        {selected.options && (
-          <div style={S.gap(8)}>
-            {selected.options.map((opt, i) => (
-              <div key={i} style={{ padding: "14px 16px", borderRadius: 12, border: "1.5px solid", fontSize: 14, display: "flex", gap: 12, alignItems: "center",
-                backgroundColor: i === selected.answer ? "#052E16" : "#0D1326", borderColor: i === selected.answer ? "#22C55E" : "#1E2A4A", color: i === selected.answer ? "#86EFAC" : "#E2E8F0" }}>
-                <span style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: "#1E2A4A", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, flexShrink: 0 }}>{["A","B","C","D"][i]}</span>
-                {opt}
-              </div>
-            ))}
-          </div>
-        )}
-        <div style={{ backgroundColor: "#051A0F", border: "1px solid #14532D", borderRadius: 14, padding: 16 }}>
-          <p style={{ fontSize: 13, fontWeight: 700, color: "#22C55E", marginBottom: 8 }}>Explanation</p>
-          <p style={{ ...S.body, fontSize: 13, margin: 0 }}>{selected.explanation}</p>
-        </div>
-      </div>
-    </div>
-  );
-  return (
-    <div style={S.screen}>
-      <div style={S.header}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", color: "#3B82F6", padding: 0 }}>
-          <div style={{ ...S.row(9), padding: "6px 0" }}><Icon name="arrow_left" size={18} color="#3B82F6" /><span style={{ fontSize: 14, fontWeight: 600 }}>Back</span></div>
-        </button>
-        <div style={{ marginTop: 10 }}><span style={S.label}>Explore</span><h1 style={{ ...S.h1, marginTop: 6, fontSize: 24 }}>Search Questions</h1></div>
-      </div>
-      <div style={{ ...S.px, ...S.gap(12) }}>
-        <div style={{ position: "relative" }}>
-          <div style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }}><Icon name="search" size={16} color="#64748B" /></div>
-          <input value={keyword} onChange={e => setKeyword(e.target.value)} placeholder="Search questions or topics..."
-            style={{ width: "100%", padding: "12px 14px 12px 40px", backgroundColor: "#111827", border: "1px solid #1E2A4A", borderRadius: 12, color: "#fff", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
-        </div>
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
-          {examOptions.map(e => <button key={e} onClick={() => { setExamFilter(e); setSubjectFilter("All Subjects"); }} style={{ ...S.btnSmall(examFilter === e), flexShrink: 0 }}>{e}</button>)}
-        </div>
-        <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
-          {subjectOptions.map(s => <button key={s} onClick={() => setSubjectFilter(s)} style={{ ...S.btnSmall(subjectFilter === s), flexShrink: 0, fontSize: 11 }}>{s}</button>)}
-        </div>
-        <p style={S.small}>{filtered.length} question{filtered.length !== 1 ? "s" : ""} found</p>
-        <div style={S.gap(8)}>
-          {filtered.slice(0, 50).map(q => (
-            <button key={q.id} onClick={() => setSelected(q)} style={{ ...S.cardAlt, display: "flex", flexDirection: "column", gap: 6, cursor: "pointer", textAlign: "left", padding: 14 }}>
-              <div style={S.row(6)}><span style={S.pill()}>{q.exam}</span><span style={S.pill("#111827", "#64748B")}>{q.subject}</span>{q.year && <span style={S.pill("#111827", "#374151")}>{q.year}</span>}</div>
-              <p style={{ fontSize: 13, color: "#E2E8F0", margin: 0, lineHeight: 1.5 }}>{getQuestionText(q).length > 120 ? getQuestionText(q).slice(0, 120) + "…" : getQuestionText(q)}</p>
-            </button>
-          ))}
-          {filtered.length === 0 && <p style={{ ...S.body, textAlign: "center", padding: "30px 0" }}>No questions found.</p>}
-        </div>
-      </div>
-    </div>
-  );
+async function readCardPdf(file) {
+  const pdf = await pdfjsLib.getDocument({data: await file.arrayBuffer(),isEvalSupported:false}).promise;
+  try {
+    let notes = "";
+    for (let i=1; i<=pdf.numPages && notes.length<4800; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      notes += content.items.map(item=>item.str).join(" ")+"\n";
+    }
+    if (!notes.trim()) throw Error("No text");
+    return notes.slice(0,4800);
+  } finally { await pdf.destroy(); }
 }
 
-// ── NOTES SCREEN ──────────────────────────────────────────────────────────────
-function NotesScreen({ onBack, onTestTopic, profile }) {
-  const [exam, setExam] = useState(null);
-  const [subject, setSubject] = useState(null);
-  const [topicNote, setTopicNote] = useState(null);
-  const [showFlashcards, setShowFlashcards] = useState(false);
-  const userExams = profile?.exams || [];
-  const scopedNotes = NOTES.filter(n => userExams.includes(n.exam));
-  const scopedBooks = BOOKS.filter(b => userExams.includes(b.exam));
-  const examOptions = [...new Set(scopedNotes.map(n => n.exam))];
-  const subjectOptions = exam ? [...new Set(scopedNotes.filter(n => n.exam === exam).map(n => n.subject))] : [];
-  const topicOptions = exam && subject ? scopedNotes.filter(n => n.exam === exam && n.subject === subject) : [];
-
-  if (showFlashcards && topicNote) {
-    return <NoteFlashcards cards={topicNote.flashcards} onBack={() => setShowFlashcards(false)} />;
-  }
-
-  if (topicNote) {
-    const videoId = topicNote.videoUrl.split("v=")[1];
-    return (
-      <div style={{ ...S.screen, overflowY: "auto" }}>
-        <div style={S.header}>
-          <button onClick={() => setTopicNote(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#3B82F6", padding: 0, marginBottom: 16 }}>
-            <div style={{ ...S.row(9), padding: "6px 0" }}><Icon name="arrow_left" size={18} color="#3B82F6" /><span style={{ fontSize: 14, fontWeight: 600 }}>Back</span></div>
-          </button>
-          <span style={S.label}>{topicNote.exam} · {topicNote.subject}</span>
-          <h1 style={{ ...S.h1, marginTop: 6, fontSize: 22 }}>{topicNote.topic}</h1>
-        </div>
-        <div style={{ ...S.px, ...S.gap(16) }}>
-          <div style={{ ...S.card, whiteSpace: "pre-line", fontSize: 14, lineHeight: 1.7, color: "#E2E8F0" }}>{topicNote.content}</div>
-
-          <div>
-            <p style={{ ...S.label, marginBottom: 10 }}>Watch: {topicNote.videoTitle}</p>
-            <div style={{ position: "relative", paddingBottom: "56.25%", height: 0, borderRadius: 14, overflow: "hidden" }}>
-              <iframe
-                src={`https://www.youtube.com/embed/${videoId}`}
-                title={topicNote.videoTitle}
-                style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", border: "none" }}
-                allowFullScreen
-              />
-            </div>
-          </div>
-
-          <div style={{ display: "flex", gap: 10 }}>
-            <button onClick={() => setShowFlashcards(true)} style={{ ...S.btnSecondary, flex: 1 }}>🃏 Flashcards</button>
-            <button onClick={() => onTestTopic(topicNote.exam, topicNote.subject, topicNote.topic)} style={{ ...S.btnPrimary, flex: 1 }}>✅ Test Yourself</button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ ...S.screen, overflowY: "auto" }}>
-      <div style={S.header}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", color: "#3B82F6", padding: 0, marginBottom: 16 }}>
-          <div style={{ ...S.row(9), padding: "6px 0" }}><Icon name="arrow_left" size={18} color="#3B82F6" /><span style={{ fontSize: 14, fontWeight: 600 }}>Back</span></div>
-        </button>
-        <span style={S.label}>Notes & Books</span>
-        <h1 style={{ ...S.h1, marginTop: 6, fontSize: 22 }}>{!exam ? "Choose an exam" : !subject ? "Choose a subject" : "Choose a topic"}</h1>
-      </div>
-
-      <div style={{ ...S.px, ...S.gap(14) }}>
-        {!exam && (<>
-          {examOptions.map(e => (
-            <button key={e} onClick={() => setExam(e)} style={{ ...S.cardAlt, cursor: "pointer", textAlign: "left", padding: 16, display: "flex", alignItems: "center", gap: 12 }}>
-              <ExamLogo exam={e} size={36} />
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#F0F2FF" }}>{e}</span>
-            </button>
-          ))}
-          <div style={{ height: 8 }} />
-          <p style={{ ...S.label, marginBottom: 4 }}>📚 Recommended Reading</p>
-          {scopedBooks.map(b => (
-            <a key={b.title} href={b.url} target="_blank" rel="noopener noreferrer" style={{ ...S.cardAlt, textDecoration: "none", display: "block", padding: 14 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: "#F0F2FF" }}>{b.title}</div>
-              <div style={{ ...S.small, marginTop: 4 }}>{b.note}</div>
-            </a>
-          ))}
-        </>)}
-
-        {exam && !subject && (<>
-          <button onClick={() => setExam(null)} style={{ ...S.btnSecondary, marginBottom: 8 }}>← All Exams</button>
-          {subjectOptions.map(s => (
-            <button key={s} onClick={() => setSubject(s)} style={{ ...S.cardAlt, cursor: "pointer", textAlign: "left", padding: 16 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#F0F2FF" }}>{s}</span>
-            </button>
-          ))}
-          {subjectOptions.length === 0 && <p style={{ ...S.body }}>No notes yet for {exam} — check back soon.</p>}
-        </>)}
-
-        {exam && subject && (<>
-          <button onClick={() => setSubject(null)} style={{ ...S.btnSecondary, marginBottom: 8 }}>← All Subjects</button>
-          {topicOptions.map(t => (
-            <button key={t.id} onClick={() => setTopicNote(t)} style={{ ...S.cardAlt, cursor: "pointer", textAlign: "left", padding: 16 }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: "#F0F2FF" }}>{t.topic}</span>
-            </button>
-          ))}
-        </>)}
-      </div>
-    </div>
-  );
-}
-
-// ── AI STUDY COACH ────────────────────────────────────────────────────────────
-// ── AI HUB ────────────────────────────────────────────────────────────────────
-function AIHub({ onBack }) {
-  const [screen, setScreen] = useState("hub"); // hub | planner | flashcards | coach
-
-  if (screen === "planner") return <AIStudyPlanner onBack={() => setScreen("hub")} />;
-  if (screen === "flashcards") return <AIFlashcards onBack={() => setScreen("hub")} />;
-  if (screen === "coach") return <AIStudyCoach onBack={() => setScreen("hub")} />;
-
-  const tools = [
-    { id: "planner", emoji: "📅", title: "Study Planner", desc: "Enter your exam, date & subjects — get a full weekly schedule automatically.", color: "#3B82F6" },
-    { id: "flashcards", emoji: "🃏", title: "AI Flashcards", desc: "Paste any notes or text — instantly turn them into tap-to-flip flashcards.", color: "#8B5CF6" },
-    { id: "coach", emoji: "🤖", title: "AceAi", desc: "Tell the coach what you're struggling with — get a personalized strategy.", color: "#10B981" },
-  ];
-
-  return (
-    <div style={{ ...S.screen, overflowY: "auto" }}>
-      <style>{`
-        @keyframes aiIconShine {
-          0% { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
-          8% { opacity: 0.85; }
-          22% { opacity: 0.85; }
-          32% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
-          100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
-        }
-      `}</style>
-      <div style={S.header}>
-        <div>
-          <div style={S.h1}>AI Tools</div>
-          <div style={S.small}>Powered by AceAi</div>
-        </div>
-      </div>
-      <div style={{ padding: "0 20px 32px", display: "flex", flexDirection: "column", gap: 14 }}>
-        <div style={{ ...S.card, backgroundColor: "#0D1E3D", border: "1px solid #1E3A5F", marginBottom: 4 }}>
-          <div style={{ fontSize: 13, color: "#94A3B8", lineHeight: 1.6 }}>
-            AceBoard's AI features are designed specifically for students writing WAEC, JAMB, SAT, IGCSE and more. Pick a tool below to get started.
-          </div>
-        </div>
-        {tools.map((t, i) => (
-          <button key={t.id} onClick={() => setScreen(t.id)}
-            style={{ ...S.card, display: "flex", gap: 16, alignItems: "flex-start", cursor: "pointer", textAlign: "left", border: "1.5px solid #1E2A4A" }}>
-            <div style={{
-              position: "relative", width: 52, height: 52, borderRadius: 14, flexShrink: 0,
-              backgroundColor: `${t.color}1A`, border: `1.5px solid ${t.color}44`,
-              display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden",
-            }}>
-              <span style={{ fontSize: 26, zIndex: 1 }}>{t.emoji}</span>
-              <div style={{
-                position: "absolute", top: 0, left: 0, width: "45%", height: "100%",
-                background: "linear-gradient(75deg, transparent, rgba(255,255,255,0.55), transparent)",
-                animation: `aiIconShine 3400ms ease-in-out ${i * 500}ms infinite`,
-                pointerEvents: "none",
-              }} />
-            </div>
-            <div>
-              <div style={{ fontSize: 17, fontWeight: 700, color: t.color, marginBottom: 4 }}>{t.title}</div>
-              <div style={{ fontSize: 13, color: "#94A3B8", lineHeight: 1.5 }}>{t.desc}</div>
-            </div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── AI STUDY PLANNER ──────────────────────────────────────────────────────────
-const PLANNER_SUBJECTS_BY_EXAM = {
-  WAEC: ["English Language", "Mathematics", "Biology", "Chemistry", "Physics", "Economics", "Government", "Literature in English", "Geography", "Commerce", "Financial Accounting", "Agricultural Science", "Civic Education", "CRS/IRS"],
-  NECO: ["English Language", "Mathematics", "Biology", "Chemistry", "Physics", "Economics", "Government", "Literature in English", "Geography", "Commerce", "Financial Accounting", "Agricultural Science", "Civic Education", "CRS/IRS"],
-  GCE: ["English Language", "Mathematics", "Biology", "Chemistry", "Physics", "Economics", "Government", "Literature in English", "Geography", "Commerce", "Financial Accounting", "Agricultural Science", "Civic Education", "CRS/IRS"],
-  JAMB: ["English Language", "Mathematics", "Biology", "Chemistry", "Physics", "Economics", "Government", "Literature in English", "Geography", "Commerce", "Accounting", "CRS"],
-  IGCSE: ["English Language", "English Literature", "Mathematics", "Additional Mathematics", "Physics", "Chemistry", "Biology", "Combined Science", "Economics", "Business Studies", "Accounting", "Geography", "History", "Computer Science", "ICT", "French", "Spanish", "Art & Design", "Religious Studies", "Sociology", "Environmental Management"],
-  SAT: ["Reading and Writing", "Math"],
-  ACT: ["English", "Math", "Reading", "Science"],
-  IELTS: ["Listening", "Reading", "Writing", "Speaking"],
-};
-
-function AIStudyPlanner({ onBack }) {
-  const [step, setStep] = useState("form"); // form | loading | result | history
-  const [exam, setExam] = useState("WAEC");
-  const [examDate, setExamDate] = useState("");
-  const [selectedSubjects, setSelectedSubjects] = useState([]);
-  const [hoursPerDay, setHoursPerDay] = useState("3");
-  const [plan, setPlan] = useState("");
-  const [error, setError] = useState("");
-  const [savedPlans, setSavedPlans] = useState([]);
-  const [loadingHistory, setLoadingHistory] = useState(true);
-
-  const exams = ["WAEC", "JAMB", "NECO", "GCE", "IGCSE", "SAT", "ACT", "IELTS"];
-  const availableSubjects = PLANNER_SUBJECTS_BY_EXAM[exam] || [];
-
-  const toggleSubject = (subj) => {
-    setSelectedSubjects(prev => prev.includes(subj) ? prev.filter(s => s !== subj) : [...prev, subj]);
-  };
-
-  const changeExam = (e) => {
-    setExam(e);
-    setSelectedSubjects([]); // reset subject picks when exam changes since options differ
-  };
-
-  // Load saved plan history for this user
+function SavedPlans({exam}) {
+  const [history, setHistory] = useState([]);
   useEffect(() => {
-    const load = async () => {
-      if (!auth.currentUser) { setLoadingHistory(false); return; }
-      try {
-        const ref = doc(db, "users", auth.currentUser.uid);
-        const snap = await getDoc(ref);
-        if (snap.exists()) {
-          setSavedPlans(snap.data().studyPlans || []);
-        }
-      } catch (err) {
-        console.error("Failed to load saved plans:", err);
-      } finally {
-        setLoadingHistory(false);
-      }
-    };
-    load();
+    let active = true;
+    const uid = auth.currentUser?.uid;
+    if (uid) getDoc(doc(db, "users", uid)).then(snapshot => {
+      if (active && auth.currentUser?.uid === uid) setHistory(snapshot.data()?.studyPlans || []);
+    }).catch(err => console.error("Could not load saved plans", err));
+    return () => { active = false; };
   }, []);
-
-  const persistPlan = async (entry) => {
-    if (!auth.currentUser) return;
-    try {
-      const ref = doc(db, "users", auth.currentUser.uid);
-      const next = [entry, ...savedPlans].slice(0, 20); // cap history at 20
-      await setDoc(ref, { studyPlans: next }, { merge: true });
-      setSavedPlans(next);
-    } catch (err) {
-      console.error("Failed to save plan:", err);
-    }
-  };
-
-  const generatePlan = async () => {
-    if (!examDate || selectedSubjects.length === 0) {
-      setError("Please pick your exam date and at least one subject.");
-      return;
-    }
-    setError("");
-    setStep("loading");
-    try {
-      const today = new Date();
-      const target = new Date(examDate);
-      const daysLeft = Math.max(1, Math.ceil((target - today) / (1000 * 60 * 60 * 24)));
-      const subjectsStr = selectedSubjects.join(", ");
-      const resp = await fetch("/api/aceai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: `Create a detailed ${daysLeft}-day study plan for a student preparing for ${exam}. Subjects: ${subjectsStr}. Available study time: ${hoursPerDay} hours per day. Format as a weekly schedule (Week 1, Week 2, etc.) showing which subjects to study each day with approximate time allocation. Include a tip for each week. Keep it practical, specific, and encouraging. Max 300 words.`
-        })
-      });
-      if (!resp.ok) throw new Error();
-      const data = await resp.json();
-      const generatedPlan = data.reply || "Could not generate plan. Try again.";
-      setPlan(generatedPlan);
-      setStep("result");
-      persistPlan({
-        id: Date.now().toString(),
-        exam,
-        examDate,
-        subjects: subjectsStr,
-        hoursPerDay,
-        plan: generatedPlan,
-        createdAt: new Date().toISOString(),
-      });
-    } catch {
-      setPlan("Something went wrong generating your plan — check your connection and try again.");
-      setStep("result");
-    }
-  };
-
-  const viewSavedPlan = (entry) => {
-    setExam(entry.exam);
-    setPlan(entry.plan);
-    setStep("result");
-  };
-
-  return (
-    <div style={{ ...S.screen, overflowY: "auto" }}>
-      <div style={S.header}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-          <Icon name="arrow_left" size={20} color="#fff" />
-        </button>
-        <div style={{ flex: 1 }}>
-          <div style={S.h1}>AI Study Planner</div>
-          <div style={S.small}>Your personalized exam schedule</div>
-        </div>
-        {step === "form" && savedPlans.length > 0 && (
-          <button onClick={() => setStep("history")} style={{ background: "none", border: "none", cursor: "pointer", color: "#3B82F6", fontSize: 13, fontWeight: 700 }}>
-            History ({savedPlans.length})
-          </button>
-        )}
-      </div>
-
-      <div style={{ padding: "0 20px 32px", display: "flex", flexDirection: "column", gap: 16 }}>
-        {step === "form" && (<>
-          <div style={S.card}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#3B82F6", marginBottom: 8, letterSpacing: "0.08em" }}>SELECT EXAM</div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {exams.map(e => (
-                <button key={e} onClick={() => changeExam(e)}
-                  style={{
-                    padding: "6px 14px", borderRadius: 20, border: "1.5px solid", fontSize: 13, fontWeight: 600, cursor: "pointer",
-                    backgroundColor: exam === e ? "#3B82F6" : "transparent",
-                    borderColor: exam === e ? "#3B82F6" : "#1E2A4A",
-                    color: exam === e ? "#fff" : "#94A3B8"
-                  }}>
-                  {e}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div style={S.card}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#3B82F6", marginBottom: 8, letterSpacing: "0.08em" }}>EXAM DATE</div>
-            <input type="date" value={examDate} onChange={e => setExamDate(e.target.value)}
-              style={{ width: "100%", backgroundColor: "#0D1326", border: "1px solid #1E2A4A", borderRadius: 10, padding: "10px 14px", color: "#fff", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
-          </div>
-
-          <div style={S.card}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#3B82F6", marginBottom: 8, letterSpacing: "0.08em" }}>
-              SUBJECTS {selectedSubjects.length > 0 && `(${selectedSubjects.length} selected)`}
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-              {availableSubjects.map(subj => (
-                <button key={subj} onClick={() => toggleSubject(subj)}
-                  style={{
-                    display: "flex", alignItems: "center", gap: 6,
-                    padding: "8px 12px", borderRadius: 10, border: "1.5px solid", fontSize: 12, fontWeight: 600, cursor: "pointer",
-                    backgroundColor: selectedSubjects.includes(subj) ? "#1E3A5F" : "transparent",
-                    borderColor: selectedSubjects.includes(subj) ? "#3B82F6" : "#1E2A4A",
-                    color: selectedSubjects.includes(subj) ? "#fff" : "#94A3B8"
-                  }}>
-                  {selectedSubjects.includes(subj) && <Icon name="check" size={12} color="#3B82F6" />}
-                  {subj}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div style={S.card}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#3B82F6", marginBottom: 8, letterSpacing: "0.08em" }}>HOURS AVAILABLE PER DAY</div>
-            <div style={{ display: "flex", gap: 8 }}>
-              {["1", "2", "3", "4", "5", "6"].map(h => (
-                <button key={h} onClick={() => setHoursPerDay(h)}
-                  style={{
-                    flex: 1, padding: "8px 0", borderRadius: 10, border: "1.5px solid", fontSize: 14, fontWeight: 700, cursor: "pointer",
-                    backgroundColor: hoursPerDay === h ? "#3B82F6" : "transparent",
-                    borderColor: hoursPerDay === h ? "#3B82F6" : "#1E2A4A",
-                    color: hoursPerDay === h ? "#fff" : "#94A3B8"
-                  }}>
-                  {h}h
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {error && <div style={{ color: "#EF4444", fontSize: 13, textAlign: "center" }}>{error}</div>}
-
-          <button onClick={generatePlan}
-            style={{ backgroundColor: "#3B82F6", border: "none", borderRadius: 14, padding: "16px", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer" }}>
-            ✨ Generate My Study Plan
-          </button>
-        </>)}
-
-        {step === "loading" && (
-          <div style={{ textAlign: "center", padding: 60 }}>
-            <div style={{ fontSize: 40, marginBottom: 16 }}>📅</div>
-            <div style={{ color: "#94A3B8", fontSize: 15 }}>Building your personalized plan...</div>
-          </div>
-        )}
-
-        {step === "result" && (<>
-          <div style={{ ...S.card, whiteSpace: "pre-wrap", fontSize: 14, lineHeight: 1.7, color: "#E2E8F0" }}>{plan}</div>
-          <button onClick={() => { setStep("form"); setPlan(""); setSelectedSubjects([]); setExamDate(""); }}
-            style={{ backgroundColor: "transparent", border: "1.5px solid #3B82F6", borderRadius: 14, padding: "14px", color: "#3B82F6", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
-            Generate New Plan
-          </button>
-        </>)}
-
-        {step === "history" && (<>
-          {loadingHistory ? (
-            <div style={{ textAlign: "center", padding: 40, color: "#94A3B8" }}>Loading...</div>
-          ) : savedPlans.length === 0 ? (
-            <div style={{ textAlign: "center", padding: 40, color: "#94A3B8" }}>No saved plans yet.</div>
-          ) : (
-            savedPlans.map(entry => (
-              <button key={entry.id} onClick={() => viewSavedPlan(entry)}
-                style={{ ...S.card, textAlign: "left", cursor: "pointer", border: "1.5px solid #1E2A4A" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-                  <span style={{ fontSize: 15, fontWeight: 700, color: "#F0F2FF" }}>{entry.exam}</span>
-                  <span style={{ fontSize: 11, color: "#64748B" }}>
-                    {new Date(entry.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                  </span>
-                </div>
-                <div style={{ fontSize: 12, color: "#94A3B8" }}>{entry.subjects}</div>
-              </button>
-            ))
-          )}
-          <button onClick={() => setStep("form")}
-            style={{ backgroundColor: "transparent", border: "1.5px solid #1E2A4A", borderRadius: 12, padding: "12px", color: "#94A3B8", fontSize: 14, cursor: "pointer" }}>
-            ← Back to Planner
-          </button>
-        </>)}
-      </div>
-    </div>
-  );
+  return history.filter(entry=>entry.exam===exam).map(entry=>
+    <details key={entry.id}><summary>Saved {exam} plan · {new Date(entry.createdAt).toLocaleDateString()}</summary>
+    <p style={{whiteSpace:"pre-wrap"}}>{entry.plan}</p></details>);
 }
 
-// ── AI FLASHCARDS ─────────────────────────────────────────────────────────────
-function AIFlashcards({ onBack }) {
-  const [inputText, setInputText] = useState("");
-  const [cards, setCards] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [cardIdx, setCardIdx] = useState(0);
-  const [flipped, setFlipped] = useState(false);
-  const [step, setStep] = useState("input"); // input | studying
-  const [pdfLoading, setPdfLoading] = useState(false);
-  const [pdfName, setPdfName] = useState("");
-  const fileInputRef = useRef(null);
-
-  const handlePdfUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setPdfLoading(true);
-    setPdfName(file.name);
-    try {
-      const arrayBuffer = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-      let fullText = "";
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
-        fullText += content.items.map((item) => item.str).join(" ") + "\n";
-      }
-      setInputText(fullText.slice(0, 4000)); // keep prompt size reasonable
-    } catch (err) {
-      console.error("PDF parse failed:", err);
-      setPdfName("");
-    } finally {
-      setPdfLoading(false);
-      e.target.value = ""; // allow re-uploading the same file
-    }
-  };
-
-  const generate = async () => {
-    if (!inputText.trim() || inputText.length < 20) return;
-    setLoading(true);
-    try {
-      const resp = await fetch("/api/aceai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: `From the following study notes or text, generate exactly 8 flashcards. Each flashcard should have a clear question on one side and a concise answer on the other. Format your response as valid JSON only — an array of objects with "q" and "a" fields. Example: [{"q":"What is...","a":"It is..."}]. No other text, just the JSON array. Notes: ${inputText.slice(0, 1000)}`
-        })
-      });
-      if (!resp.ok) throw new Error();
-      const data = await resp.json();
-      const raw = data.reply || "[]";
-      const clean = raw.replace(/```json|```/g, "").trim();
-      const parsed = JSON.parse(clean);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        setCards(parsed);
-        setCardIdx(0);
-        setFlipped(false);
-        setStep("studying");
-      } else throw new Error("Bad format");
-    } catch {
-      setCards([{ q: "Something went wrong generating flashcards.", a: "Check your connection and try again — or try shorter notes." }]);
-      setCardIdx(0);
-      setFlipped(false);
-      setStep("studying");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const next = () => { setCardIdx(i => Math.min(i + 1, cards.length - 1)); setFlipped(false); };
-  const prev = () => { setCardIdx(i => Math.max(i - 1, 0)); setFlipped(false); };
-
-  return (
-    <div style={{ ...S.screen, overflowY: "auto" }}>
-      <div style={S.header}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-          <Icon name="arrow_left" size={20} color="#fff" />
-        </button>
-        <div>
-          <div style={S.h1}>AI Flashcards</div>
-          <div style={S.small}>Paste notes → instant flashcards</div>
-        </div>
-      </div>
-
-      <div style={{ padding: "0 20px 32px", display: "flex", flexDirection: "column", gap: 16 }}>
-        {step === "input" && (<>
-          <div style={S.card}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: "#3B82F6", marginBottom: 8, letterSpacing: "0.08em" }}>PASTE YOUR NOTES OR TEXT</div>
-            <textarea value={inputText} onChange={e => setInputText(e.target.value)}
-              placeholder="Paste any study notes, a paragraph from your textbook, or type a topic you want flashcards on..."
-              rows={8}
-              style={{ width: "100%", backgroundColor: "#0D1326", border: "1px solid #1E2A4A", borderRadius: 10, padding: "10px 14px", color: "#fff", fontSize: 14, outline: "none", resize: "none", lineHeight: 1.6, boxSizing: "border-box" }} />
-            <div style={{ fontSize: 12, color: "#475569", marginTop: 6 }}>{inputText.length} characters{pdfName && ` · from ${pdfName}`}</div>
-            <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-              <input ref={fileInputRef} type="file" accept="application/pdf" onChange={handlePdfUpload} style={{ display: "none" }} />
-              <button onClick={() => fileInputRef.current?.click()} disabled={pdfLoading}
-                style={{ flex: 1, backgroundColor: "transparent", border: "1.5px solid #1E2A4A", borderRadius: 10, padding: "10px", color: "#94A3B8", fontSize: 13, fontWeight: 700, cursor: "pointer", opacity: pdfLoading ? 0.5 : 1 }}>
-                {pdfLoading ? "Reading PDF…" : "📄 Upload PDF instead"}
-              </button>
-            </div>
-          </div>
-          <button onClick={generate} disabled={loading || inputText.length < 20}
-            style={{ backgroundColor: "#3B82F6", border: "none", borderRadius: 14, padding: "16px", color: "#fff", fontSize: 16, fontWeight: 700, cursor: "pointer", opacity: loading || inputText.length < 20 ? 0.5 : 1 }}>
-            {loading ? "Generating..." : "✨ Generate Flashcards"}
-          </button>
-        </>)}
-
-        {step === "studying" && cards.length > 0 && (<>
-          <div style={{ textAlign: "center", fontSize: 13, color: "#94A3B8" }}>Card {cardIdx + 1} of {cards.length} — tap to flip</div>
-
-          <button onClick={() => setFlipped(f => !f)}
-            style={{ backgroundColor: flipped ? "#0D1E3D" : "#161D33", border: `1.5px solid ${flipped ? "#3B82F6" : "#1E2A4A"}`, borderRadius: 18, padding: "32px 20px", cursor: "pointer", minHeight: 200, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 12 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.1em", color: flipped ? "#3B82F6" : "#94A3B8" }}>
-              {flipped ? "ANSWER" : "QUESTION"}
-            </div>
-            <div style={{ fontSize: 16, fontWeight: 600, color: "#F0F2FF", lineHeight: 1.6, textAlign: "center" }}>
-              {flipped ? cards[cardIdx].a : cards[cardIdx].q}
-            </div>
-          </button>
-
-          <div style={{ display: "flex", gap: 10 }}>
-            <button onClick={prev} disabled={cardIdx === 0}
-              style={{ flex: 1, backgroundColor: "transparent", border: "1.5px solid #1E2A4A", borderRadius: 12, padding: "12px", color: "#94A3B8", fontSize: 15, fontWeight: 700, cursor: "pointer", opacity: cardIdx === 0 ? 0.3 : 1 }}>
-              ← Prev
-            </button>
-            <button onClick={next} disabled={cardIdx === cards.length - 1}
-              style={{ flex: 1, backgroundColor: "#3B82F6", border: "none", borderRadius: 12, padding: "12px", color: "#fff", fontSize: 15, fontWeight: 700, cursor: "pointer", opacity: cardIdx === cards.length - 1 ? 0.3 : 1 }}>
-              Next →
-            </button>
-          </div>
-
-          <button onClick={() => { setStep("input"); setCards([]); setInputText(""); }}
-            style={{ backgroundColor: "transparent", border: "1.5px solid #1E2A4A", borderRadius: 12, padding: "12px", color: "#94A3B8", fontSize: 14, cursor: "pointer" }}>
-            Start Over
-          </button>
-        </>)}
-      </div>
-    </div>
-  );
-}
-
-function AIStudyCoach({ onBack }) {
-  const [messages, setMessages] = useState([
-    { role: "assistant", text: "Hi! I'm AceAi, your AceBoard study coach. Tell me what subject or topic you're struggling with, and I'll help you figure out why — and how to fix it." }
-  ]);
-  const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const send = async () => {
-    if (!input.trim() || loading) return;
-    const userMsg = input.trim();
-    setInput("");
-    setMessages((m) => [...m, { role: "user", text: userMsg }]);
-    setLoading(true);
-    try {
-      const resp = await fetch("/api/aceai", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: userMsg })
-      });
-      if (!resp.ok) throw new Error("Coach unavailable");
-      const data = await resp.json();
-      const text = data.reply || "Sorry, I couldn't process that. Try again?";
-      setMessages((m) => [...m, { role: "assistant", text }]);
-    } catch (err) {
-      setMessages((m) => [...m, { role: "assistant", text: "Something went wrong reaching AceAi — check your connection and try again." }]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div style={{ ...S.screen, display: "flex", flexDirection: "column" }}>
-      <div style={S.header}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-          <Icon name="arrow_left" size={20} color="#fff" />
-        </button>
-        <div>
-          <div style={S.h1}>AceAi</div>
-          <div style={S.small}>Personalized help, not generic answers</div>
-        </div>
-      </div>
-      <div style={{ flex: 1, overflowY: "auto", padding: "0 20px", display: "flex", flexDirection: "column", gap: 12 }}>
-        {messages.map((m, i) => (
-          <div key={i} style={{
-            alignSelf: m.role === "user" ? "flex-end" : "flex-start", maxWidth: "85%",
-            backgroundColor: m.role === "user" ? "#3B82F6" : "#161D33",
-            color: m.role === "user" ? "#fff" : "#E2E8F0",
-            borderRadius: 14, padding: "10px 14px", fontSize: 14, lineHeight: 1.5, whiteSpace: "pre-wrap"
-          }}>
-            {m.text}
-          </div>
-        ))}
-        {loading && (
-          <div style={{ alignSelf: "flex-start", color: "#94A3B8", fontSize: 13, padding: "10px 14px" }}>Coach is thinking...</div>
-        )}
-      </div>
-      <div style={{ display: "flex", gap: 8, padding: 20, borderTop: "1px solid #1E2A4A" }}>
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && send()}
-          placeholder="What are you struggling with?"
-          style={{ flex: 1, backgroundColor: "#161D33", border: "1px solid #1E2A4A", borderRadius: 10, padding: "10px 14px", color: "#fff", fontSize: 14, outline: "none" }}
-        />
-        <button onClick={send} disabled={loading} style={{ backgroundColor: "#3B82F6", border: "none", borderRadius: 10, padding: "10px 18px", color: "#fff", fontWeight: 700, cursor: "pointer", opacity: loading ? 0.6 : 1 }}>
-          Send
-        </button>
-      </div>
-    </div>
-  );
-}
 // ── ABOUT SCREEN ──────────────────────────────────────────────────────────────
-function AboutScreen({ user, onSignOut, profile, missedQuestions, initialScreen = "main" }) {
-  const [screen, setScreen] = useState(initialScreen); // main | review | deleteConfirm
+function AboutScreen({ user, onSignOut, profile, onExams, onTour, initialScreen = "main" }) {
+  const [screen, setScreen] = useState(initialScreen); // main | deleteConfirm
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const missedCount = Object.keys(missedQuestions || {}).length;
-  const [notificationStatus, setNotificationStatus] = useState("idle");
+  const [notificationStatus, setNotificationStatus] = useState(() => {
+    try {return localStorage.getItem("aceboard:push:uid") === user.uid && window.Notification?.permission === "granted" ? "enabled" : "idle"}
+    catch {return "idle"}
+  });
   const [notificationMessage, setNotificationMessage] = useState("");
 
   const handleEnableNotifications = async () => {
+    const disabling = notificationStatus === "enabled";
     setNotificationStatus("loading");
     setNotificationMessage("");
 
     try {
+      if (disabling) {
+        await detachPush(user);
+        setNotificationStatus("idle");
+        setNotificationMessage("Notifications are off on this device.");
+        return;
+      }
       const result = await enableAceBoardNotifications(firebaseApp);
 
       if (result.status !== "granted" || !result.token) {
@@ -3648,6 +2174,7 @@ function AboutScreen({ user, onSignOut, profile, missedQuestions, initialScreen 
         doc(db, "users", user.uid),
         {
           notificationTokens: arrayUnion(result.token),
+          challengeAlertTokens: arrayUnion(result.token),
           notificationSettings: {
             enabled: true,
             updatedAt: serverTimestamp(),
@@ -3656,12 +2183,14 @@ function AboutScreen({ user, onSignOut, profile, missedQuestions, initialScreen 
         { merge: true }
       );
 
+      localStorage.setItem("aceboard:push:uid", user.uid);
+      localStorage.setItem("aceboard:push:token", result.token);
       setNotificationStatus("enabled");
       setNotificationMessage("Notifications are enabled on this device.");
     } catch (error) {
       console.error("Notification setup error:", error);
-      setNotificationStatus("error");
-      setNotificationMessage("We couldn't enable notifications. Please try again.");
+      setNotificationStatus(disabling ? "enabled" : "error");
+      setNotificationMessage("We couldn't change notifications. Please try again.");
     }
   };
 
@@ -3669,6 +2198,7 @@ function AboutScreen({ user, onSignOut, profile, missedQuestions, initialScreen 
     setDeleting(true);
     setDeleteError("");
     try {
+      await detachPush(user).catch(()=>{});
       // Delete Firestore user document
       const ref = doc(db, "users", user.uid);
       await deleteDoc(ref);
@@ -3686,276 +2216,54 @@ function AboutScreen({ user, onSignOut, profile, missedQuestions, initialScreen 
     }
   };
 
-  if (screen === "review") {
-    return <MissedQuestionsScreen missedQuestions={missedQuestions} profile={profile} onBack={() => setScreen("main")} />;
+  const confirmation = useRef(null);
+  useEffect(() => {
+    const dialog = confirmation.current;
+    if (screen !== "deleteConfirm") return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [screen]);
+
+  function cancelDelete() {
+    if (deleting) return;
+    setScreen("main");
+    setDeleteError("");
   }
 
   return (
-    <div style={{ ...S.screen, overflowY: "auto" }}>
-      <div style={S.header}>
-        <div style={S.logo}>Ace<span style={S.logoAccent}>Board</span></div>
-        <p style={{ ...S.body, marginTop: 4, fontSize: 13 }}>v1.0 · Built for students, everywhere</p>
-      </div>
-
-      <div style={{ ...S.px, ...S.gap(14) }}>
-        {/* Profile card */}
-        {user && (
-          <div style={{ ...S.card, ...S.row(12) }}>
-            {user.photoURL ? (
-              <img src={user.photoURL} alt="" style={{ width: 48, height: 48, borderRadius: 14, flexShrink: 0 }} />
-            ) : (
-              <div style={{ width: 48, height: 48, borderRadius: 14, backgroundColor: "#1E3A5F", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, fontSize: 20, fontWeight: 800, color: "#3B82F6" }}>
-                {(user.displayName || user.email || "?")[0].toUpperCase()}
-              </div>
-            )}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "#F0F2FF" }}>{user.displayName || "Student"}</div>
-              <div style={{ ...S.small, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{user.email}</div>
-              {profile?.exams?.length > 0 && (
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                  {profile.exams.map(e => <span key={e} style={S.pill()}>{e}</span>)}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Review missed questions */}
-        <button onClick={() => setScreen("review")}
-          style={{ ...S.card, display: "flex", alignItems: "center", gap: 14, cursor: "pointer", textAlign: "left" }}>
-          <div style={{ width: 42, height: 42, borderRadius: 12, backgroundColor: "#2D1515", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-            <Icon name="bookmark" size={20} color="#EF4444" />
-          </div>
-          <div style={{ flex: 1 }}>
-            <div style={{ fontSize: 14, fontWeight: 700, color: "#F0F2FF" }}>Review Missed Questions</div>
-            <div style={S.small}>{missedCount > 0 ? `${missedCount} question${missedCount === 1 ? "" : "s"} to review` : "No missed questions yet — keep practicing!"}</div>
-          </div>
-          <Icon name="chevron_right" size={18} color="#4A5568" />
+    <>
+        <h3>Your exams</h3>
+        <button className="study-row" onClick={onExams}>
+          {profile.exams.filter(available).join(" · ") || "Choose your exams"}<strong>Switch or add →</strong>
         </button>
-
-        {/* Premium coming soon */}
-        <div style={{ ...S.card, background: "linear-gradient(135deg, #0A0F1E 0%, #0D1E3D 60%, #0A1628 100%)", border: "1px solid #1E3A5F", position: "relative", overflow: "hidden" }}>
-          <div style={{ position: "absolute", top: -20, right: -20, width: 120, height: 120, borderRadius: "50%", background: "radial-gradient(circle, rgba(59,130,246,0.15), transparent)", pointerEvents: "none" }} />
-          <div style={{ ...S.row(10), marginBottom: 14 }}>
-            <span style={{ fontSize: 22 }}>⚡</span>
-            <div>
-              <div style={{ fontSize: 15, fontWeight: 800, color: "#F0F2FF" }}>AceBoard Premium</div>
-              <span style={{ fontSize: 10, fontWeight: 700, backgroundColor: "#1E3A5F", color: "#3B82F6", padding: "2px 8px", borderRadius: 20, letterSpacing: "0.05em" }}>COMING SOON</span>
-            </div>
+        {currentExam(profile) && <button className="study-row" onClick={onTour}>Tour this workspace<strong>{currentExam(profile)} →</strong></button>}
+        <h3>Account</h3>
+        <p>Get an alert when a challenge result is ready. Signing out turns alerts off on this device.</p>
+        <button className="study-row" onClick={handleEnableNotifications}
+          disabled={notificationStatus === "loading"}>
+          {notificationStatus === "enabled" ? "Turn off notifications on this device" : notificationStatus === "loading" ? "Updating notifications…" : "Enable notifications"}
+        </button>
+        {notificationMessage && <p role="status">{notificationMessage}</p>}
+        <button className="study-row" onClick={onSignOut}>Sign out</button>
+        <h3>Danger zone</h3>
+        <p className="danger-note">Deleting your account is permanent. You’ll lose access to your progress and saved questions.</p>
+        <button className="danger" onClick={() => setScreen("deleteConfirm")}>Delete account</button>
+        <dialog className="study-dialog" ref={confirmation} aria-labelledby="delete-title"
+          onCancel={event => { event.preventDefault(); cancelDelete(); }}>
+          <h2 id="delete-title">Delete account?</h2>
+          <p>This permanently deletes your account, progress, streaks and saved questions. You can’t undo this.</p>
+          {deleteError && <p className="danger" role="alert">{deleteError}</p>}
+          <div className="line">
+            <button disabled={deleting} onClick={cancelDelete}>Cancel</button>
+            <button className="danger" disabled={deleting} onClick={handleDeleteAccount}>{deleting ? "Deleting…" : "Yes, delete my account"}</button>
           </div>
-          {[
-            { icon: "⚡", text: "Unlimited AI study sessions — no daily cap" },
-            { icon: "📊", text: "Advanced analytics & readiness predictions" },
-            { icon: "🏆", text: "Mock full-length exams with timed conditions" },
-            { icon: "📚", text: "Growing, reviewed question catalogs across supported exams" },
-            { icon: "🎯", text: "Personalised weak-topic drill mode" },
-            { icon: "🔔", text: "Daily reminders & streak protection" },
-          ].map(b => (
-            <div key={b.text} style={{ ...S.row(10), marginBottom: 10, opacity: 0.85 }}>
-              <span style={{ fontSize: 16 }}>{b.icon}</span>
-              <span style={{ fontSize: 13, color: "#C9D2E8" }}>{b.text}</span>
-            </div>
-          ))}
-          <button style={{ ...S.btnPrimary, marginTop: 6, opacity: 0.6, cursor: "not-allowed" }} disabled>
-            Notify me when it's live
-          </button>
-        </div>
-
-        {/* Settings row */}
-        <div style={S.card}>
-          <p style={{ ...S.label, marginBottom: 12 }}>Account</p>
-
-          <button
-            onClick={handleEnableNotifications}
-            disabled={notificationStatus === "loading" || notificationStatus === "enabled"}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              width: "100%",
-              padding: "12px 0",
-              background: "none",
-              border: "none",
-              cursor: notificationStatus === "enabled" ? "default" : "pointer",
-              borderBottom: "1px solid #0D1326",
-            }}
-          >
-            <div style={{ textAlign: "left" }}>
-              <div style={{ fontSize: 14, color: "#F0F2FF" }}>
-                {notificationStatus === "enabled"
-                  ? "Notifications enabled"
-                  : notificationStatus === "loading"
-                  ? "Enabling notifications..."
-                  : "Enable notifications"}
-              </div>
-              {notificationMessage && (
-                <div style={{ ...S.small, marginTop: 3 }}>
-                  {notificationMessage}
-                </div>
-              )}
-            </div>
-            <Icon name="chevron_right" size={16} color="#4A5568" />
-          </button>
-          <div style={S.gap(4)}>
-            {[
-              { label: "Sign out", icon: "external", action: onSignOut, color: "#94A3B8" },
-            ].map(item => (
-              <button key={item.label} onClick={item.action}
-                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", padding: "12px 0", background: "none", border: "none", cursor: "pointer", borderBottom: "1px solid #0D1326" }}>
-                <span style={{ fontSize: 14, color: item.color || "#F0F2FF" }}>{item.label}</span>
-                <Icon name="chevron_right" size={16} color="#4A5568" />
-              </button>
-            ))}
-            <button onClick={() => setScreen("deleteConfirm")}
-              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", padding: "12px 0", background: "none", border: "none", cursor: "pointer" }}>
-              <span style={{ fontSize: 14, color: "#EF4444" }}>Delete Account</span>
-              <Icon name="chevron_right" size={16} color="#4A5568" />
-            </button>
-          </div>
-        </div>
-
-        <div style={{ textAlign: "center", padding: "4px 0 16px" }}>
-          <p style={{ fontSize: 11, color: "#1E2A4A" }}>AceBoard © 2026 · Built by Judah Kayode</p>
-        </div>
-      </div>
-
-      {/* Delete confirm modal */}
-      {screen === "deleteConfirm" && (
-        <div style={{ position: "fixed", inset: 0, backgroundColor: "rgba(0,0,0,0.8)", zIndex: 200, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-          <div style={{ width: "100%", maxWidth: 430, backgroundColor: "#0D1326", borderRadius: "20px 20px 0 0", padding: "28px 24px 40px", border: "1px solid #1E2A4A" }}>
-            <div style={{ fontSize: 28, textAlign: "center", marginBottom: 12 }}>⚠️</div>
-            <h2 style={{ ...S.h2, textAlign: "center", marginBottom: 8 }}>Delete Account?</h2>
-            <p style={{ ...S.body, textAlign: "center", marginBottom: 20, fontSize: 13 }}>
-              This permanently deletes your account, all your progress, streaks, and saved questions. This cannot be undone.
-            </p>
-            {deleteError && <p style={{ color: "#EF4444", fontSize: 13, textAlign: "center", marginBottom: 12 }}>{deleteError}</p>}
-            <div style={S.gap(10)}>
-              <button onClick={handleDeleteAccount} disabled={deleting}
-                style={{ ...S.btnPrimary, backgroundColor: "#EF4444", opacity: deleting ? 0.5 : 1 }}>
-                {deleting ? "Deleting…" : "Yes, delete my account"}
-              </button>
-              <button onClick={() => { setScreen("main"); setDeleteError(""); }}
-                style={{ ...S.btnPrimary, backgroundColor: "transparent", border: "1.5px solid #1E2A4A", color: "#94A3B8" }}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
+        </dialog>
+    </>
   );
 }
 
-// ── MISSED QUESTIONS REVIEW ──────────────────────────────────────────────────
-function MissedQuestionsScreen({ missedQuestions, profile, onBack }) {
-  const [exam, setExam] = useState(null);
-  const [subject, setSubject] = useState(null);
-  const [idx, setIdx] = useState(0);
-  const missedIds = Object.keys(missedQuestions || {}).map(id => isNaN(id) ? id : Number(id));
-  const missedQs = QUESTIONS.filter(q => missedIds.includes(q.id));
-  const userExams = profile?.exams || [];
-  const examCounts = userExams.map(e => ({ exam: e, count: missedQs.filter(q => q.exam === e).length })).filter(e => e.count > 0);
-
-  if (!exam) return (
-    <div style={S.screen}>
-      <div style={S.header}>
-        <button onClick={onBack} style={{ background: "none", border: "none", cursor: "pointer", color: "#3B82F6", padding: 0 }}>
-          <div style={{ ...S.row(9), padding: "6px 0" }}><Icon name="arrow_left" size={18} color="#3B82F6" /><span style={{ fontSize: 14, fontWeight: 600 }}>Account</span></div>
-        </button>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10 }}>
-          <span style={S.label}>Review</span>
-          <InfoTooltip text="Every question you have gotten wrong lands here. Get one right again in practice and it automatically clears from this list." />
-        </div>
-        <h1 style={{ ...S.h1, marginTop: 6, fontSize: 24 }}>Missed Questions</h1>
-      </div>
-      <div style={{ ...S.px, ...S.gap(12) }}>
-        {examCounts.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "60px 20px" }}>
-            <div style={{ fontSize: 40, marginBottom: 12 }}>✅</div>
-            <p style={S.body}>No missed questions — keep practicing and any wrong answers will show up here.</p>
-          </div>
-        ) : examCounts.map(({ exam: e, count }) => (
-          <button key={e} onClick={() => setExam(e)} style={{ ...S.cardAlt, display: "flex", alignItems: "center", gap: 12, cursor: "pointer", textAlign: "left", padding: 16 }}>
-            <ExamLogo exam={e} size={36} />
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 15, fontWeight: 700, color: "#F0F2FF" }}>{e}</div>
-              <div style={S.small}>{count} missed question{count === 1 ? "" : "s"}</div>
-            </div>
-            <Icon name="chevron_right" size={18} color="#4A5568" />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-
-  const examMissed = missedQs.filter(q => q.exam === exam);
-  const subjectCounts = [...new Set(examMissed.map(q => q.subject))].map(s => ({ subject: s, count: examMissed.filter(q => q.subject === s).length }));
-
-  if (!subject) return (
-    <div style={S.screen}>
-      <div style={S.header}>
-        <button onClick={() => setExam(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#3B82F6", padding: 0 }}>
-          <div style={{ ...S.row(9), padding: "6px 0" }}><Icon name="arrow_left" size={18} color="#3B82F6" /><span style={{ fontSize: 14, fontWeight: 600 }}>All Exams</span></div>
-        </button>
-        <span style={{ ...S.label, marginTop: 10, display: "block" }}>{exam}</span>
-        <h1 style={{ ...S.h1, marginTop: 6, fontSize: 24 }}>Pick a subject</h1>
-      </div>
-      <div style={{ ...S.px, ...S.gap(12) }}>
-        {subjectCounts.map(({ subject: s, count }) => (
-          <button key={s} onClick={() => { setSubject(s); setIdx(0); }} style={{ ...S.cardAlt, display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", padding: 16 }}>
-            <span style={{ fontSize: 15, fontWeight: 700, color: "#F0F2FF" }}>{s}</span>
-            <span style={S.pill("#2D1515", "#EF4444")}>{count}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-
-  const list = examMissed.filter(q => q.subject === subject);
-  const q = list[idx];
-  return (
-    <div style={S.screen}>
-      <div style={{ ...S.header, paddingBottom: 12 }}>
-        <button onClick={() => { setSubject(null); setIdx(0); }} style={{ background: "none", border: "none", cursor: "pointer", color: "#3B82F6", padding: 0 }}>
-          <div style={{ ...S.row(9), padding: "6px 0" }}><Icon name="arrow_left" size={18} color="#3B82F6" /><span style={{ fontSize: 14, fontWeight: 600 }}>All Subjects</span></div>
-        </button>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 10, marginBottom: 12 }}>
-          <span style={S.label}>{exam} · {subject}</span>
-          <span style={S.small}>{idx + 1} of {list.length}</span>
-        </div>
-        <div style={S.progressBar(((idx + 1) / list.length) * 100)}><div style={S.progressFill(((idx + 1) / list.length) * 100, "#EF4444")} /></div>
-      </div>
-      <div style={{ ...S.px, ...S.gap(14) }}>
-        <div style={S.row(6)}><span style={S.pill()}>{q.topic}</span>{q.year && <span style={S.pill("#111827", "#64748B")}>{q.year}</span>}</div>
-        <div style={{ ...S.card, padding: 18 }}><p style={{ fontSize: 15, lineHeight: 1.7, color: "#E2E8F0", margin: 0, fontWeight: 500 }}>{getQuestionText(q)}</p></div>
-        {q.image && <img src={q.image} alt="" style={{ width: "100%", borderRadius: 12, border: "1px solid #1E2A4A" }} />}
-        <div style={S.gap(8)}>
-          {(q.options || []).map((opt, i) => (
-            <div key={i} style={{ padding: "14px 16px", borderRadius: 12, border: "1.5px solid", fontSize: 14, display: "flex", gap: 12, alignItems: "center",
-              backgroundColor: i === q.answer ? "#052E16" : "#0D1326", borderColor: i === q.answer ? "#22C55E" : "#1E2A4A", color: i === q.answer ? "#86EFAC" : "#E2E8F0" }}>
-              <span style={{ width: 26, height: 26, borderRadius: 8, backgroundColor: "#1E2A4A", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, flexShrink: 0 }}>{["A","B","C","D"][i]}</span>
-              {opt}
-            </div>
-          ))}
-        </div>
-        <div style={{ backgroundColor: "#051A0F", border: "1px solid #14532D", borderRadius: 14, padding: 16 }}>
-          <p style={{ fontSize: 13, fontWeight: 700, color: "#22C55E", marginBottom: 8 }}>Explanation</p>
-          <p style={{ ...S.body, fontSize: 13, margin: "0 0 8px" }}>{q.explanation}</p>
-          {q.source && <p style={{ fontSize: 11, color: "#374151" }}>📚 {q.source}</p>}
-        </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button onClick={() => setIdx(i => Math.max(i - 1, 0))} disabled={idx === 0}
-            style={{ flex: 1, backgroundColor: "transparent", border: "1.5px solid #1E2A4A", borderRadius: 12, padding: 12, color: "#94A3B8", fontSize: 14, fontWeight: 700, cursor: "pointer", opacity: idx === 0 ? 0.3 : 1 }}>← Prev</button>
-          <button onClick={() => setIdx(i => Math.min(i + 1, list.length - 1))} disabled={idx === list.length - 1}
-            style={{ flex: 1, backgroundColor: "#3B82F6", border: "none", borderRadius: 12, padding: 12, color: "#fff", fontSize: 14, fontWeight: 700, cursor: "pointer", opacity: idx === list.length - 1 ? 0.3 : 1 }}>Next →</button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── SPLASH SCREEN ────────────────────────────────────
-function SignInScreen({ onSignedIn }) {
+function SignInScreen() {
+  useLanguage();
   const [mode, setMode] = useState("signin"); // "signin" | "signup"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -3966,8 +2274,7 @@ function SignInScreen({ onSignedIn }) {
     setLoading(true);
     setError(null);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      onSignedIn(result.user);
+      await signInWithPopup(auth, googleProvider);
     } catch (err) {
       console.error(err);
       setError("Sign-in didn't go through. Try again.");
@@ -3981,11 +2288,8 @@ function SignInScreen({ onSignedIn }) {
     setLoading(true);
     setError(null);
     try {
-      const result =
-        mode === "signup"
-          ? await createUserWithEmailAndPassword(auth, email, password)
-          : await signInWithEmailAndPassword(auth, email, password);
-      onSignedIn(result.user);
+      if (mode === "signup") await createUserWithEmailAndPassword(auth, email, password);
+      else await signInWithEmailAndPassword(auth, email, password);
     } catch (err) {
       console.error(err);
       const msg =
@@ -4005,824 +2309,80 @@ function SignInScreen({ onSignedIn }) {
     }
   };
 
-  return (
-    <div
-      style={{
-        display: "flex", alignItems: "center", justifyContent: "center",
-        minHeight: "100vh", padding: 20,
-        background: "linear-gradient(160deg, #EAF1FF 0%, #DCE8FB 45%, #EFF4FF 100%)",
-      }}
-    >
-      <div
-        style={{
-          width: "100%", maxWidth: 400,
-          background: "rgba(255,255,255,0.55)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          border: "1px solid rgba(255,255,255,0.6)",
-          borderRadius: 28,
-          boxShadow: "0 8px 40px rgba(59,130,246,0.12), 0 2px 8px rgba(11,18,32,0.06)",
-          padding: "36px 28px",
-        }}
-      >
-        <div style={{ textAlign: "left", marginBottom: 32 }}>
-          <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: "-0.02em", color: "#0B1220", lineHeight: 1.2 }}>
-            Study Smarter,<br />Not Harder
-          </div>
-          <p style={{ fontSize: 14, marginTop: 10, color: "#64748B" }}>
-            Study with the #1 exam prep app, and get linked to colleges that match you.
-          </p>
-        </div>
-
-        <button
-          onClick={() => { setMode("signup"); setError(null); }}
-          style={{
-            background: "#3B82F6", color: "#fff", border: "none", borderRadius: 100,
-            padding: "16px 0", fontWeight: 700, fontSize: 15, cursor: "pointer", marginBottom: 12,
-            width: "100%",
-          }}
-        >
-          Create Account
-        </button>
-        <button
-          onClick={() => { setMode("signin"); setError(null); }}
-          style={{
-            background: "rgba(255,255,255,0.7)", color: "#0B1220", border: "1.5px solid #0B1220", borderRadius: 100,
-            padding: "16px 0", fontWeight: 700, fontSize: 15, cursor: "pointer", marginBottom: 24,
-            width: "100%",
-          }}
-        >
-          Log In
-        </button>
-
-        {(mode === "signin" || mode === "signup") && (
-          <form onSubmit={handleEmailSubmit} style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              style={{
-                background: "rgba(255,255,255,0.7)", border: "1px solid #E2E8F0", borderRadius: 10,
-                padding: "14px 16px", fontSize: 15, color: "#0B1220", outline: "none",
-              }}
-            />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              minLength={6}
-              style={{
-                background: "rgba(255,255,255,0.7)", border: "1px solid #E2E8F0", borderRadius: 10,
-                padding: "14px 16px", fontSize: 15, color: "#0B1220", outline: "none",
-              }}
-            />
-            {error && <p style={{ color: "#DC2626", fontSize: 13, textAlign: "center" }}>{error}</p>}
-            <button
-              type="submit"
-              disabled={loading}
-              style={{
-                background: "#0B1220", color: "#fff", border: "none", borderRadius: 10,
-                padding: "14px 0", fontWeight: 700, fontSize: 14, cursor: "pointer",
-                opacity: loading ? 0.6 : 1,
-              }}
-            >
-              {loading ? "Please wait…" : mode === "signup" ? "Sign up with Email" : "Log in with Email"}
-            </button>
-          </form>
-        )}
-
-        <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "8px 0 20px" }}>
-          <div style={{ flex: 1, height: 1, background: "rgba(148,163,184,0.4)" }} />
-          <span style={{ fontSize: 12, color: "#94A3B8" }}>or continue with</span>
-          <div style={{ flex: 1, height: 1, background: "rgba(148,163,184,0.4)" }} />
-        </div>
-
-        <button
-          onClick={handleGoogleSignIn}
-          disabled={loading}
-          style={{
-            display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-            background: "rgba(255,255,255,0.8)", color: "#0B1220", border: "1.5px solid #E2E8F0", borderRadius: 100,
-            padding: "14px 0", fontWeight: 600, fontSize: 15, cursor: "pointer",
-            opacity: loading ? 0.6 : 1,
-            width: "100%",
-          }}
-        >
+  const signup = mode === "signup";
+  return <div className="public-site sign-page">
+    <Navigation signingIn/>
+    <main className="site-wrap sign-main">
+      <div className="sign-ace"><SiteAce/></div>
+      <div className="sign-inner">
+        <h1>{signup ? <>{translate("Create your","Crée ton","Crea tu")} <em>{translate("account.","compte.","cuenta.")}</em></> : <>{translate("Welcome","Bon","Bienvenido")} <em>{translate("back.","retour.","de nuevo.")}</em></>}</h1>
+        <button className="google-action" disabled={loading} onClick={handleGoogleSignIn}>
           <svg width="18" height="18" viewBox="0 0 18 18">
             <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.68-3.87 2.68-6.62z" />
             <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.35 0-4.34-1.59-5.05-3.71H.99v2.33A9 9 0 0 0 9 18z" />
             <path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.03l3-2.33z" />
             <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.46 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97l3 2.33C4.66 5.17 6.65 3.58 9 3.58z" />
           </svg>
-          Continue with Google
+          {translate("Continue with Google","Continuer avec Google","Continuar con Google")}
         </button>
+        <div className="sign-divider">{translate("or use email","ou par e-mail","o con correo")}</div>
+        <form onSubmit={handleEmailSubmit}>
+          <label>{translate("Email","E-mail","Correo")}<input type="email" autoComplete="email" required value={email} onChange={event=>setEmail(event.target.value)}/></label>
+          <label>{translate("Password","Mot de passe","Contraseña")}<input type="password" autoComplete={signup ? "new-password":"current-password"} required minLength={6}
+            placeholder={signup ? "At least 6 characters" : ""} value={password} onChange={event=>setPassword(event.target.value)}/></label>
+          {error && <div role="alert">{error}</div>}
+          <button className="site-pill" disabled={loading} type="submit">
+            {loading ? translate("Please wait…","Patiente…","Espera…") : signup ? translate("Create account","Créer un compte","Crear cuenta") : translate("Sign in","Connexion","Entrar")} <SiteIcon name="right"/>
+          </button>
+        </form>
+        <p>{signup ? translate("Already registered?","Déjà inscrit ?","¿Ya tienes cuenta?") : translate("New to AceBoard?","Nouveau sur AceBoard ?","¿Nuevo en AceBoard?")} <button disabled={loading} onClick={()=>{
+          setMode(signup ? "signin" : "signup");
+          setPassword("");
+          setError(null);
+        }}>{signup ? translate("Sign in","Connexion","Entrar") : translate("Create account","Créer un compte","Crear cuenta")}</button></p>
       </div>
-    </div>
-  );
-}
-// — SPLASH SCREEN —
-function SplashScreen({ onDone }) {
-  useEffect(() => {
-    const t = setTimeout(() => onDone && onDone(), 1400);
-    return () => clearTimeout(t);
-  }, []);
-
-  return (
-    <div
-      onClick={() => onDone && onDone()}
-      style={{
-        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-        minHeight: "100vh", background: "#0B0F1A", cursor: "pointer"
-      }}
-    >
-      <style>{`
-  @keyframes logoIn {
-    0% { opacity: 0; transform: scale(0.82); }
-    55% { opacity: 1; transform: scale(1.06); }
-    100% { opacity: 1; transform: scale(1); }
-  }
-  @keyframes glowPulse {
-    0%, 100% { filter: drop-shadow(0 0 0px rgba(59,130,246,0)); }
-    50% { filter: drop-shadow(0 0 22px rgba(59,130,246,0.55)); }
-  }
-  @keyframes shineSweep {
-    0% { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
-    10% { opacity: 0.9; }
-    60% { opacity: 0.9; }
-    100% { transform: translateX(220%) skewX(-20deg); opacity: 0; }
-  }
-  @keyframes wordUp {
-    0% { opacity: 0; transform: translateY(14px); }
-    100% { opacity: 1; transform: translateY(0); }
-  }
-  @keyframes tagUp {
-    0% { opacity: 0; transform: translateY(10px); }
-    100% { opacity: 1; transform: translateY(0); }
-  }
-  .as-logo-wrap {
-    position: relative; width: 96px; height: 96px; border-radius: 22px; overflow: hidden;
-    animation: logoIn 700ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards,
-               glowPulse 900ms ease-in-out 450ms 1;
-    opacity: 0;
-  }
-  .as-logo-img { width: 100%; height: 100%; display: block; object-fit: contain; }
-  .as-shine {
-    position: absolute; top: 0; left: 0; width: 40%; height: 100%;
-    background: linear-gradient(75deg, transparent, rgba(255,255,255,0.55), transparent);
-    animation: shineSweep 650ms ease-in-out 300ms 1;
-    pointer-events: none;
-  }
-  .as-word {
-    margin-top: 20px; font-size: 30px; font-weight: 800; letter-spacing: -0.02em;
-    color: #F0F4FF; opacity: 0;
-    animation: wordUp 450ms ease-out 550ms forwards;
-  }
-  .as-tag {
-    margin-top: 6px; font-size: 13px; color: #7C8AA5; opacity: 0;
-    animation: tagUp 450ms ease-out 800ms forwards;
-  }
-  @media (prefers-reduced-motion: reduce) { .as-logo-wrap,.as-shine,.as-word,.as-tag { animation-duration: 0.01ms !important; animation-delay: 0ms !important; } }
-`}</style>
-
-      <div className="as-logo-wrap">
-        <img src="/icon.png" alt="AceBoard" className="as-logo-img" />
-        <div className="as-shine" />
-      </div>
-
-      <div className="as-word">Ace<span style={{ color: "#3B82F6" }}>Board</span></div>
-      <div className="as-tag">Learn. Practice. Advance.</div>
-    </div>
-  );
+    </main>
+  </div>;
 }
 
-// ── ONBOARDING SCREEN ─────────────────────────────────────────────────────────
-const WAEC_SUBJECTS = ["English Language","Mathematics","Biology","Chemistry","Physics","Economics","Government","Literature in English","Geography","Commerce","Financial Accounting","Agricultural Science","Civic Education","CRS/IRS"];
-const IGCSE_SUBJECTS = ["English Language","English Literature","Mathematics","Additional Mathematics","Physics","Chemistry","Biology","Combined Science","Economics","Business Studies","Accounting","Geography","History","Computer Science","ICT","French","Spanish","Art & Design","Religious Studies","Sociology","Environmental Management"];
-const JAMB_SUBJECTS = ["Mathematics","Biology","Chemistry","Physics","Economics","Government","Literature in English","Geography","Commerce","Accounting","CRS"];
-const GRADE_SCALE = ["A1","B2","B3","C4","C5","C6","D7","E8","F9"];
-const IGCSE_GRADE_SCALE = ["A*","A","B","C","D","E","F","G"];
-const JAMB_BANDS = [90, 80, 70, 60, 50, 40];
-
-const WAEC_STYLE_EXAMS = ["WAEC", "NECO", "GCE"];
-
-function gradeFeedback(grade, scale) {
-  if (scale === "igcse") {
-    if (["A*", "A"].includes(grade)) return { text: "Excellent choice!", emoji: "😄", color: "#22C55E" };
-    if (["B", "C"].includes(grade)) return { text: "Good — aim a bit higher?", emoji: "🙂", color: "#FACC15" };
-    return { text: "Aim higher!", emoji: "😬", color: "#F87171" };
-  }
-  if (["A1", "B2", "B3"].includes(grade)) return { text: "Excellent choice!", emoji: "😄", color: "#22C55E" };
-  if (["C4", "C5", "C6"].includes(grade)) return { text: "Good — aim a bit higher?", emoji: "🙂", color: "#FACC15" };
-  return { text: "Aim higher!", emoji: "😬", color: "#F87171" };
+async function detachPush(user) {
+  if (!user || localStorage.getItem("aceboard:push:uid") !== user.uid) return;
+  const token = localStorage.getItem("aceboard:push:token");
+  await stopDeviceNotifications(firebaseApp);
+  localStorage.removeItem("aceboard:push:uid");
+  localStorage.removeItem("aceboard:push:token");
+  if (token) await setDoc(doc(db,"users",user.uid), {notificationTokens:arrayRemove(token), challengeAlertTokens:arrayRemove(token)}, {merge:true});
 }
 
-function GradeMascot({ feedback }) {
-  if (!feedback) return null;
-  return (
-    <div key={feedback.subject + feedback.text} style={{
-      display: "flex", alignItems: "center", justifyContent: "center", gap: 10,
-      padding: "10px 16px", borderRadius: 14, backgroundColor: "#111827",
-      border: `1.5px solid ${feedback.color}`,
-      animation: "mascotIn 400ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards",
-    }}>
-      <style>{`
-        @keyframes mascotIn {
-          0% { opacity: 0; transform: translateY(10px) scale(0.85); }
-          60% { opacity: 1; transform: translateY(-3px) scale(1.05); }
-          100% { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        @keyframes mascotBounce {
-          0%, 100% { transform: translateY(0) rotate(0deg); }
-          25% { transform: translateY(-4px) rotate(-6deg); }
-          75% { transform: translateY(-2px) rotate(6deg); }
-        }
-      `}</style>
-      <span style={{ fontSize: 26, animation: "mascotBounce 700ms ease-in-out 400ms 2" }}>{feedback.emoji}</span>
-      <span style={{ fontSize: 13, fontWeight: 700, color: feedback.color }}>
-        {feedback.subject}: {feedback.text}
-      </span>
-    </div>
-  );
-}
-
-function OnboardingScreen({ onComplete, publishedContent = [] }) {
-  const [step, setStep] = useState(0);
-  const [name, setName] = useState("");
-  const [selectedExams, setSelectedExams] = useState([]);
-  const [selectedGoals, setSelectedGoals] = useState(["exam-prep"]);
-  const [selectedDestinations, setSelectedDestinations] = useState([]);
-  const [examTargets, setExamTargets] = useState({});
-  const [feedback, setFeedback] = useState(null);
-
-  const toggleExam = (exam) => {
-    setSelectedExams(prev => prev.includes(exam) ? prev.filter(e => e !== exam) : [...prev, exam]);
-  };
-
-  const examSteps = selectedExams;
-  const totalSteps = 4 + examSteps.length + 1;
-  const currentExam = step >= 4 && step < 4 + examSteps.length ? examSteps[step - 4] : null;
-  const toggleSelection = (value, setValues) => setValues((previous) => previous.includes(value) ? previous.filter((item) => item !== value) : [...previous, value]);
-
-  const getTarget = (exam) => examTargets[exam] || {};
-  const setTarget = (exam, patch) => {
-    setExamTargets(prev => ({ ...prev, [exam]: { ...prev[exam], ...patch } }));
-  };
-
-  const toggleSubject = (exam, subject) => {
-    const t = getTarget(exam);
-    const subjects = t.subjects || [];
-    const next = subjects.includes(subject) ? subjects.filter(s => s !== subject) : [...subjects, subject];
-    setTarget(exam, { subjects: next });
-  };
-
-  const pickGrade = (exam, subject, grade, scale) => {
-    const t = getTarget(exam);
-    setTarget(exam, { grades: { ...(t.grades || {}), [subject]: grade } });
-    setFeedback({ subject, ...gradeFeedback(grade, scale) });
-    setTimeout(() => setFeedback(null), 1600);
-  };
-
-  const jambTotal = (exam) => {
-    const t = getTarget(exam);
-    const scores = t.scores || {};
-    return Object.values(scores).reduce((a, b) => a + (b || 0), 0);
-  };
-
-  const satTotal = (exam) => {
-    const t = getTarget(exam);
-    return (t.rw || 200) + (t.math || 200);
-  };
-
-  const ieltsAvg = (exam) => {
-    const t = getTarget(exam);
-    const vals = [t.listening, t.reading, t.writing, t.speaking].filter(v => v != null);
-    if (vals.length === 0) return 0;
-    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
-    return Math.round(avg * 2) / 2;
-  };
-
-  const canContinue = () => {
-    if (step === 0) return true;
-    if (step === 1) return selectedExams.length > 0;
-    if (step === 2) return selectedGoals.length > 0;
-    if (step === 3) return !selectedGoals.some((goal) => ["school-discovery", "applications", "opportunities"].includes(goal)) || selectedDestinations.length > 0;
-    if (currentExam) {
-      const t = getTarget(currentExam);
-      if (WAEC_STYLE_EXAMS.includes(currentExam)) {
-        const subs = t.subjects || [];
-        const grades = t.grades || {};
-        return subs.length > 0 && subs.every(s => grades[s]);
-      }
-      if (currentExam === "IGCSE") {
-        const subs = t.subjects || [];
-        const grades = t.grades || {};
-        return subs.length > 0 && subs.every(s => grades[s]);
-      }
-      if (currentExam === "JAMB") {
-        const scores = t.scores || {};
-        const activeSubjects = ["English Language", ...(t.subjects || [])];
-        return (t.subjects || []).length === 3 && activeSubjects.every(s => scores[s] != null);
-      }
-      if (currentExam === "SAT") return !!t.rw && !!t.math;
-      if (currentExam === "ACT") return !!t.composite;
-      if (currentExam === "IELTS") return !!t.listening && !!t.reading && !!t.writing && !!t.speaking;
-      return true;
-    }
-    return true;
-  };
-
-  const next = () => {
-    if (step < totalSteps - 1) setStep(step + 1);
-    else onComplete({ name: name.trim() || "Student", exams: selectedExams, targets: examTargets, goals: selectedGoals, destinations: selectedDestinations });
-  };
-
-  return (
-    <div style={S.screen}>
-      <div style={S.header}>
-        <div style={S.logo}>Ace<span style={S.logoAccent}>Board</span></div>
-        <div style={{ display: "flex", gap: 6, marginTop: 20 }}>
-          {Array.from({ length: totalSteps }).map((_, i) => (
-            <div
-              key={i}
-              style={{
-                flex: i === step ? 3 : 1,
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: i <= step ? "#3B82F6" : "#1E2A4A",
-                transition: "flex 300ms ease",
-              }}
-            />
-          ))}
-        </div>
-      </div>
-
-      <div style={{ ...S.px, ...S.gap(20) }}>
-        {step === 0 && (
-          <>
-            <div>
-              <p style={S.label}>Step 1 of {totalSteps}</p>
-              <h1 style={{ ...S.h1, marginTop: 8 }}>What's your name?</h1>
-              <p style={{ ...S.body, marginTop: 6 }}>We'll use this to personalize your experience.</p>
-            </div>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && canContinue()) {
-                  e.preventDefault();
-                  next();
-                }
-              }}
-              placeholder="Enter your name"
-              style={{ width: "100%", padding: "16px 18px", backgroundColor: "#0D1326", border: "1.5px solid #1E2A4A", borderRadius: 14, color: "#F0F2FF", fontSize: 16, outline: "none" }}
-            />
-          </>
-        )}
-
-        {step === 1 && (
-          <>
-            <div>
-              <p style={S.label}>Step 2 of {totalSteps}</p>
-              <h1 style={{ ...S.h1, marginTop: 8 }}>Which exams are<br />you taking?</h1>
-              <p style={{ ...S.body, marginTop: 6 }}>Select all that apply — you can change this later.</p>
-            </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
-              {EXAMS.map(exam => (
-                <button
-                  key={exam}
-                  onClick={() => toggleExam(exam)}
-                  style={{
-                    ...S.cardAlt, cursor: "pointer", textAlign: "left", padding: 16,
-                    border: `1.5px solid ${selectedExams.includes(exam) ? "#3B82F6" : "#1E2A4A"}`,
-                    backgroundColor: selectedExams.includes(exam) ? "#1E3A5F" : "#111827",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                      <ExamLogo exam={exam} size={30} />
-                      <span style={{ fontSize: 14, fontWeight: 700, color: "#F0F2FF" }}>{exam}</span>
-                    </div>
-                    {selectedExams.includes(exam) && <Icon name="check" size={16} color="#3B82F6" />}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
-
-        {step === 2 && <>
-          <div><p style={S.label}>Step 3 of {totalSteps}</p><h1 style={{ ...S.h1, marginTop: 8 }}>What are you using AceBoard for?</h1><p style={{ ...S.body, marginTop: 6 }}>Choose all that apply. We use these choices to shape your study plan.</p></div>
-          <div className="ab-onboarding-choice-grid">{PERSONALIZATION_GOALS.map((goal) => <button type="button" key={goal.id} aria-pressed={selectedGoals.includes(goal.id)} onClick={() => toggleSelection(goal.id, setSelectedGoals)} className={`ab-onboarding-choice ${selectedGoals.includes(goal.id) ? "is-selected" : ""}`}><span>{goal.icon}</span><strong>{goal.label}</strong><small>{selectedGoals.includes(goal.id) ? "Selected" : "Select"}</small></button>)}</div>
-        </>}
-
-        {step === 3 && <>
-          <div><p style={S.label}>Step 4 of {totalSteps}</p><h1 style={{ ...S.h1, marginTop: 8 }}>Where might you study next?</h1><p style={{ ...S.body, marginTop: 6 }}>This preference filters school and opportunity discovery. It is not guessed from your exams.</p></div>
-          <div className="ab-onboarding-choice-grid">{SCHOOL_DESTINATIONS.map((destination) => <button type="button" key={destination} aria-pressed={selectedDestinations.includes(destination)} onClick={() => toggleSelection(destination, setSelectedDestinations)} className={`ab-onboarding-choice ${selectedDestinations.includes(destination) ? "is-selected" : ""}`}><span>⌖</span><strong>{destination}</strong><small>{selectedDestinations.includes(destination) ? "Selected" : "Select"}</small></button>)}</div>
-        </>}
-
-        {WAEC_STYLE_EXAMS.includes(currentExam) && (() => {
-          const t = getTarget(currentExam);
-          const subjects = t.subjects || [];
-          const grades = t.grades || {};
-          const phase = subjects.length === 0 ? "subjects" : "grades";
-          return (
-            <>
-              <div>
-                <p style={S.label}>Step {step + 1} of {totalSteps}</p>
-                <h1 style={{ ...S.h1, marginTop: 8 }}>
-                  {phase === "subjects" ? `Which ${currentExam} subjects?` : `Set your target grades`}
-                </h1>
-                <p style={{ ...S.body, marginTop: 6 }}>
-                  {phase === "subjects" ? "Pick every subject you're sitting." : `Tap a grade for each subject — A1 is highest, F9 is lowest.`}
-                </p>
-              </div>
-
-              {phase === "subjects" && (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
-                  {WAEC_SUBJECTS.map(subj => (
-                    <button
-                      key={subj}
-                      onClick={() => toggleSubject(currentExam, subj)}
-                      style={{
-                        ...S.cardAlt, cursor: "pointer", textAlign: "left", padding: 14,
-                        border: `1.5px solid ${subjects.includes(subj) ? "#3B82F6" : "#1E2A4A"}`,
-                        backgroundColor: subjects.includes(subj) ? "#1E3A5F" : "#111827",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF" }}>{subj}</span>
-                        {subjects.includes(subj) && <Icon name="check" size={14} color="#3B82F6" />}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {phase === "grades" && (
-                <div style={S.gap(16)}>
-                  <GradeMascot feedback={feedback} />
-                  {subjects.map(subj => (
-                    <div key={subj}>
-                      <p style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF", marginBottom: 8 }}>{subj}</p>
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                        {GRADE_SCALE.map(g => (
-                          <button
-                            key={g}
-                            onClick={() => pickGrade(currentExam, subj, g, "waec")}
-                            style={{
-                              padding: "8px 12px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer",
-                              border: `1.5px solid ${grades[subj] === g ? "#3B82F6" : "#1E2A4A"}`,
-                              backgroundColor: grades[subj] === g ? "#1E3A5F" : "#111827",
-                              color: "#F0F2FF",
-                            }}
-                          >
-                            {g}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                  <button
-                    onClick={() => setTarget(currentExam, { subjects: [] })}
-                    style={{ background: "none", border: "none", color: "#7C8AA5", fontSize: 12, textAlign: "left", cursor: "pointer" }}
-                  >
-                    ← Edit subject list
-                  </button>
-                </div>
-              )}
-            </>
-          );
-        })()}
-
-        {currentExam === "IGCSE" && (() => {
-          const t = getTarget("IGCSE");
-          const subjects = t.subjects || [];
-          const grades = t.grades || {};
-          const phase = subjects.length === 0 ? "subjects" : "grades";
-          return (
-            <>
-              <div>
-                <p style={S.label}>Step {step + 1} of {totalSteps}</p>
-                <h1 style={{ ...S.h1, marginTop: 8 }}>
-                  {phase === "subjects" ? "Which IGCSE subjects?" : "Set your target grades"}
-                </h1>
-                <p style={{ ...S.body, marginTop: 6 }}>
-                  {phase === "subjects" ? "Pick every subject you're sitting." : "Tap a grade for each subject — A* is highest, G is lowest."}
-                </p>
-              </div>
-
-              {phase === "subjects" && (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
-                  {IGCSE_SUBJECTS.map(subj => (
-                    <button
-                      key={subj}
-                      onClick={() => toggleSubject("IGCSE", subj)}
-                      style={{
-                        ...S.cardAlt, cursor: "pointer", textAlign: "left", padding: 14,
-                        border: `1.5px solid ${subjects.includes(subj) ? "#3B82F6" : "#1E2A4A"}`,
-                        backgroundColor: subjects.includes(subj) ? "#1E3A5F" : "#111827",
-                      }}
-                    >
-                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <span style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF" }}>{subj}</span>
-                        {subjects.includes(subj) && <Icon name="check" size={14} color="#3B82F6" />}
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {phase === "grades" && (
-                <div style={S.gap(16)}>
-                  <GradeMascot feedback={feedback} />
-                  {subjects.map(subj => (
-                    <div key={subj}>
-                      <p style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF", marginBottom: 8 }}>{subj}</p>
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                        {IGCSE_GRADE_SCALE.map(g => (
-                          <button
-                            key={g}
-                            onClick={() => pickGrade("IGCSE", subj, g, "igcse")}
-                            style={{
-                              padding: "8px 12px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer",
-                              border: `1.5px solid ${grades[subj] === g ? "#3B82F6" : "#1E2A4A"}`,
-                              backgroundColor: grades[subj] === g ? "#1E3A5F" : "#111827",
-                              color: "#F0F2FF",
-                            }}
-                          >
-                            {g}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                  <button
-                    onClick={() => setTarget("IGCSE", { subjects: [] })}
-                    style={{ background: "none", border: "none", color: "#7C8AA5", fontSize: 12, textAlign: "left", cursor: "pointer" }}
-                  >
-                    ← Edit subject list
-                  </button>
-                </div>
-              )}
-            </>
-          );
-        })()}
-
-        {currentExam === "JAMB" && (() => {
-          const t = getTarget("JAMB");
-          const extras = t.subjects || [];
-          const scores = t.scores || {};
-          const pickExtra = (subj) => {
-            let next = extras.includes(subj) ? extras.filter(s => s !== subj) : [...extras, subj];
-            let removed = null;
-            if (next.length > 3) {
-              removed = next[0];
-              next = next.slice(1);
-            }
-            // Drop the stale score entry for any subject that just got swapped/removed
-            // so the "all active subjects scored" check doesn't get confused by leftovers.
-            const nextScores = { ...scores };
-            if (removed) delete nextScores[removed];
-            if (!next.includes(subj) && subj in nextScores) delete nextScores[subj];
-            setTarget("JAMB", { subjects: next, scores: nextScores });
-          };
-          return (
-            <>
-              <div>
-                <p style={S.label}>Step {step + 1} of {totalSteps}</p>
-                <h1 style={{ ...S.h1, marginTop: 8 }}>JAMB targets</h1>
-                <p style={{ ...S.body, marginTop: 6 }}>English is compulsory — pick 3 more subjects, then set your target score for each.</p>
-              </div>
-
-              <div style={S.gap(10)}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF" }}>Subjects (pick 3, plus English)</p>
-                <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                  {JAMB_SUBJECTS.map(subj => (
-                    <button
-                      key={subj}
-                      onClick={() => pickExtra(subj)}
-                      style={{
-                        padding: "8px 12px", borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: "pointer",
-                        border: `1.5px solid ${extras.includes(subj) ? "#3B82F6" : "#1E2A4A"}`,
-                        backgroundColor: extras.includes(subj) ? "#1E3A5F" : "#111827",
-                        color: "#F0F2FF",
-                      }}
-                    >
-                      {subj}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {["English Language", ...extras].map(subj => (
-                <div key={subj}>
-                  <p style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF", marginBottom: 8 }}>{subj}</p>
-                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                    {JAMB_BANDS.map(band => (
-                      <button
-                        key={band}
-                        onClick={() => setTarget("JAMB", { scores: { ...scores, [subj]: band } })}
-                        style={{
-                          padding: "8px 12px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer",
-                          border: `1.5px solid ${scores[subj] === band ? "#3B82F6" : "#1E2A4A"}`,
-                          backgroundColor: scores[subj] === band ? "#1E3A5F" : "#111827",
-                          color: "#F0F2FF",
-                        }}
-                      >
-                        {band}+
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-
-              <div style={{ textAlign: "center", padding: "16px 0", borderTop: "1px solid #1E2A4A" }}>
-                <p style={{ fontSize: 12, color: "#7C8AA5" }}>Target total</p>
-                <p style={{ fontSize: 28, fontWeight: 800, color: "#3B82F6" }}>
-                  {(scores["English Language"] || 0) + extras.reduce((a, s) => a + (scores[s] || 0), 0)}
-                </p>
-              </div>
-            </>
-          );
-        })()}
-
-        {currentExam === "SAT" && (() => {
-          const t = getTarget("SAT");
-          const rw = t.rw || 400;
-          const math = t.math || 400;
-          return (
-            <>
-              <div>
-                <p style={S.label}>Step {step + 1} of {totalSteps}</p>
-                <h1 style={{ ...S.h1, marginTop: 8 }}>SAT targets</h1>
-                <p style={{ ...S.body, marginTop: 6 }}>Set your target score for each section (200–800).</p>
-              </div>
-
-              <div style={S.gap(24)}>
-                <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF" }}>Reading & Writing</span>
-                    <span style={{ fontSize: 14, fontWeight: 800, color: "#3B82F6" }}>{rw}</span>
-                  </div>
-                  <input
-                    type="range" min={200} max={800} step={10} value={rw}
-                    onChange={(e) => setTarget("SAT", { rw: Number(e.target.value) })}
-                    style={{ width: "100%" }}
-                  />
-                </div>
-                <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF" }}>Math</span>
-                    <span style={{ fontSize: 14, fontWeight: 800, color: "#3B82F6" }}>{math}</span>
-                  </div>
-                  <input
-                    type="range" min={200} max={800} step={10} value={math}
-                    onChange={(e) => setTarget("SAT", { math: Number(e.target.value) })}
-                    style={{ width: "100%" }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ textAlign: "center", padding: "16px 0", borderTop: "1px solid #1E2A4A" }}>
-                <p style={{ fontSize: 12, color: "#7C8AA5" }}>Target total</p>
-                <p style={{ fontSize: 28, fontWeight: 800, color: "#3B82F6" }}>{rw + math}</p>
-              </div>
-            </>
-          );
-        })()}
-
-        {currentExam === "ACT" && (() => {
-          const t = getTarget("ACT");
-          const composite = t.composite || 20;
-          return (
-            <>
-              <div>
-                <p style={S.label}>Step {step + 1} of {totalSteps}</p>
-                <h1 style={{ ...S.h1, marginTop: 8 }}>ACT target</h1>
-                <p style={{ ...S.body, marginTop: 6 }}>Set your target composite score (1–36).</p>
-              </div>
-
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF" }}>Composite Score</span>
-                  <span style={{ fontSize: 14, fontWeight: 800, color: "#3B82F6" }}>{composite}</span>
-                </div>
-                <input
-                  type="range" min={1} max={36} step={1} value={composite}
-                  onChange={(e) => setTarget("ACT", { composite: Number(e.target.value) })}
-                  style={{ width: "100%" }}
-                />
-              </div>
-
-              <div style={{ textAlign: "center", padding: "16px 0", borderTop: "1px solid #1E2A4A" }}>
-                <p style={{ fontSize: 12, color: "#7C8AA5" }}>Target composite</p>
-                <p style={{ fontSize: 28, fontWeight: 800, color: "#3B82F6" }}>{composite}</p>
-              </div>
-            </>
-          );
-        })()}
-
-        {currentExam === "IELTS" && (() => {
-          const t = getTarget("IELTS");
-          const listening = t.listening || 6;
-          const reading = t.reading || 6;
-          const writing = t.writing || 6;
-          const speaking = t.speaking || 6;
-          const bandRow = (label, key, value) => (
-            <div key={key}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
-                <span style={{ fontSize: 13, fontWeight: 600, color: "#F0F2FF" }}>{label}</span>
-                <span style={{ fontSize: 14, fontWeight: 800, color: "#3B82F6" }}>{value}</span>
-              </div>
-              <input
-                type="range" min={1} max={9} step={0.5} value={value}
-                onChange={(e) => setTarget("IELTS", { [key]: Number(e.target.value) })}
-                style={{ width: "100%" }}
-              />
-            </div>
-          );
-          return (
-            <>
-              <div>
-                <p style={S.label}>Step {step + 1} of {totalSteps}</p>
-                <h1 style={{ ...S.h1, marginTop: 8 }}>IELTS targets</h1>
-                <p style={{ ...S.body, marginTop: 6 }}>Set your target band for each skill (1–9).</p>
-              </div>
-
-              <div style={S.gap(20)}>
-                {bandRow("Listening", "listening", listening)}
-                {bandRow("Reading", "reading", reading)}
-                {bandRow("Writing", "writing", writing)}
-                {bandRow("Speaking", "speaking", speaking)}
-              </div>
-
-              <div style={{ textAlign: "center", padding: "16px 0", borderTop: "1px solid #1E2A4A" }}>
-                <p style={{ fontSize: 12, color: "#7C8AA5" }}>Target overall band</p>
-                <p style={{ fontSize: 28, fontWeight: 800, color: "#3B82F6" }}>
-                  {(Math.round(((listening + reading + writing + speaking) / 4) * 2) / 2).toFixed(1)}
-                </p>
-              </div>
-            </>
-          );
-        })()}
-
-        {step === totalSteps - 1 && (
-          <>
-            <div>
-              <p style={S.label}>Last step</p>
-              <h1 style={{ ...S.h1, marginTop: 8 }}>You're all set, {name.trim() || "Student"}!</h1>
-              <p style={{ ...S.body, marginTop: 6 }}>Here's what we've got:</p>
-            </div>
-            <div style={S.gap(10)}>
-              <div style={{ ...S.cardAlt, padding: 14 }}><strong style={{ color: "#F0F2FF" }}>Your goals</strong><p style={{ ...S.small, marginTop: 6 }}>{PERSONALIZATION_GOALS.filter((goal) => selectedGoals.includes(goal.id)).map((goal) => goal.label).join(" · ")}</p><strong style={{ color: "#F0F2FF" }}>Study destinations</strong><p style={{ ...S.small, marginTop: 6 }}>{selectedDestinations.length ? selectedDestinations.join(" · ") : "Not selected"}</p></div>
-              {selectedExams.map(exam => (
-                <div key={exam} style={{ ...S.cardAlt, padding: 14 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-                    <ExamLogo exam={exam} size={24} />
-                    <span style={{ fontSize: 14, fontWeight: 700, color: "#F0F2FF" }}>{exam}</span>
-                  </div>
-                  {exam === "JAMB" && <p style={{ fontSize: 13, color: "#7C8AA5" }}>Target: {jambTotal(exam)}</p>}
-                  {exam === "SAT" && <p style={{ fontSize: 13, color: "#7C8AA5" }}>Target: {satTotal(exam)}</p>}
-                  {exam === "ACT" && <p style={{ fontSize: 13, color: "#7C8AA5" }}>Target: {getTarget(exam).composite || "—"}</p>}
-                  {exam === "IELTS" && <p style={{ fontSize: 13, color: "#7C8AA5" }}>Target: {ieltsAvg(exam)} overall</p>}
-                  {(WAEC_STYLE_EXAMS.includes(exam) || exam === "IGCSE") && (
-                    <p style={{ fontSize: 13, color: "#7C8AA5" }}>
-                      {(getTarget(exam).subjects || []).length} subjects targeted
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-
-        <button style={{ ...S.btnPrimary, opacity: canContinue() ? 1 : 0.4 }} disabled={!canContinue()} onClick={next}>
-          {step === totalSteps - 1 ? "Start Practicing →" : "Continue →"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
+const loadStandings = scope => callChallengeFunction("getChallengeLeaderboard", { scope });
 
 export default function AceBoard() {
-  const [booting, setBooting] = useState(true);
   const [user, setUser] = useState(null);
+  const [tab, setTab] = useState("home");
+  const [pushAlert, setAlert] = useState(null);
+  useEffect(() => {
+    setAlert(null);
+    if (!user) return;
+    let active = true, stop;
+    listenForAceBoardMessages(firebaseApp, payload => {
+      if (active && localStorage.getItem("aceboard:push:uid") === user.uid) {
+        setAlert(payload.notification || payload.data);
+      }
+    }).then(unsubscribe => { if (active) stop=unsubscribe; else unsubscribe(); }).catch(()=>{});
+    return () => { active=false; stop?.(); };
+  }, [user]);
   const [authChecked, setAuthChecked] = useState(false);
-const [minSplashDone, setMinSplashDone] = useState(false);
-useEffect(() => {
-  const t = setTimeout(() => setMinSplashDone(true), 1200);
-  return () => clearTimeout(t);
-}, []);
-  const [onboarded, setOnboarded] = useState(false);
-  const [profile, setProfile] = useState(null);
+  const [profileError, setProfileError] = useState(false);
+  const [storedProfile, setProfile] = useState(null);
+  const account = useMemo(() => workspaceProfile(storedProfile, EXAM_LIST), [storedProfile]);
+  const profile = useMemo(() => {
+    if (!account) return null;
+    const activeExam = currentExam(account);
+    return { ...account, activeExam, exams: activeExam ? [activeExam] : [] };
+  }, [account]);
+  const [satStudy, setSatStudy] = useState(null);
   const [isContentAdmin, setIsContentAdmin] = useState(false);
   const [accountInitialScreen, setAccountInitialScreen] = useState("main");
-  const [tab, setTab] = useState("home");
   const [selectedLessonId, setSelectedLessonId] = useState(null);
   const [screen, setScreen] = useState("home"); useEffect(() => {
   }, [screen]);
@@ -4869,102 +2429,96 @@ useEffect(() => {
     if (tab === "content-review" && !isContentAdmin) setTab("home");
   }, [tab, isContentAdmin]);
 
-  // Splash timer
+  // Resolve the signed-in profile before offering a guest draft or enabling saves.
   useEffect(() => {
-    const t = setTimeout(() => setBooting(false), 1250);
-    return () => clearTimeout(t);
-  }, []);
-
-  // Listen for Firebase auth state
-  useEffect(() => {
+    let version = 0;
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
+      const request = ++version;
+      setAuthChecked(false);
+      setProfileError(false);
+      setUser(null);
+      setProfile(null);
+      setTab("home");
+      setScreen("home");
+      setSelectedLessonId(null);
       if (firebaseUser) {
-        setUser(firebaseUser);
-        // Try loading existing AceBoard profile from Firestore
         try {
-          const ref = doc(db, "users", firebaseUser.uid);
-          const snap = await getDoc(ref);
-          if (snap.exists()) {
-            const data = snap.data();
-            setProfile(data.profile || null);
-                        setSatCompletedTests(data.satCompletedTests || []);
-            setBookmarks(data.bookmarks || []);
-            setStats(data.stats || { total: 0, correct: 0 });
-            setDailyActivity(data.dailyActivity || {});
-            setSubjectStats(data.subjectStats || {});
-            setMissedQuestions(data.missedQuestions || {});
-            setLearningProgress(data.learningProgress || {});
-            setSatOfficialResults(data.satOfficialResults || []);
-                        setSatActiveTest(data.satActiveTest || null);
-            setOnboarded(!!data.profile);
-          } else {
-            setOnboarded(false);
+          const snap = await getDoc(doc(db, "users", firebaseUser.uid));
+          if (version !== request) return;
+          const data = snap.data() || {};
+          const fromSetup = new URLSearchParams(location.search).has("setup");
+          const initialProfile = resolveInitialProfile(data.profile, fromSetup ? readGuestSetup() : null);
+          if (initialProfile && !data.profile) {
+            await setDoc(snap.ref, { profile: initialProfile }, { merge: true });
+            if (version !== request) return;
+            setTab("home");
           }
+          if (initialProfile) clearGuestSetup();
+          setProfile(initialProfile);
+          if(initialProfile?.interfaceLanguage)changeLanguage(initialProfile.interfaceLanguage);
+          setSatCompletedTests(data.satCompletedTests || []);
+          setBookmarks(data.bookmarks || []);
+          setStats(data.stats || { total: 0, correct: 0 });
+          setDailyActivity(data.dailyActivity || {});
+          setSubjectStats(data.subjectStats || {});
+          setMissedQuestions(data.missedQuestions || {});
+          setLearningProgress(data.learningProgress || {});
+          setSatOfficialResults(data.satOfficialResults || []);
+          setSatStudy(data.satStudy || null);
+          setSatActiveTest(data.satActiveTest || null);
+          setUser(firebaseUser);
         } catch (err) {
+          if (version !== request) return;
           console.error("Failed to load profile:", err);
+          setProfileError(true);
         }
-      } else {
-        setUser(null);
-        setOnboarded(false);
-        setProfile(null);
       }
       setAuthChecked(true);
     });
-    return () => unsub();
+    return () => { version++; unsub(); };
   }, []);
 
   // Persist to Firestore whenever profile/bookmarks/stats change (once signed in)
     useEffect(() => {
-    if (!user || !profile) return;
+    if (!user || !storedProfile) return;
     const ref = doc(db, "users", user.uid);
-        setDoc(ref, { profile, bookmarks, stats, dailyActivity, subjectStats, missedQuestions, satActiveTest, satCompletedTests, learningProgress, satOfficialResults, email: user.email, name: user.displayName }, { merge: true }).catch(err => console.error("Save failed:", err));
-  }, [user, profile, bookmarks, stats, dailyActivity, subjectStats, missedQuestions, satActiveTest, satCompletedTests, learningProgress, satOfficialResults]);
-
-    const handleSignedIn = (firebaseUser) => {
-    setUser(firebaseUser);
-  };
+        setDoc(ref, { profile: storedProfile, bookmarks, stats, dailyActivity, subjectStats, missedQuestions, satActiveTest, satCompletedTests, learningProgress, satOfficialResults, email: user.email, name: user.displayName }, { merge: true }).catch(err => console.error("Save failed:", err));
+  }, [user, storedProfile, bookmarks, stats, dailyActivity, subjectStats, missedQuestions, satActiveTest, satCompletedTests, learningProgress, satOfficialResults]);
 
   const handleOnboardingComplete = (data) => {
     setProfile(data);
-    setOnboarded(true);
+    setTab("home");
+    clearGuestSetup();
   };
 
-  const handleSaveProfile = (nextProfile) => setProfile(nextProfile);
+  const handleProfilePatch = (patch) => {
+    setProfile((current) => ({ ...(current || {}), ...patch }));
+  };
 
   const handleSignOut = async () => {
+    await Promise.race([detachPush(user).catch(()=>{}), new Promise(resolve=>setTimeout(resolve,2000))]);
     await signOut(auth);
   };
 
   const handleStart = (exam = null, subject = null, topic = null) => {
-  const chosenExam = exam || profile?.exams?.find(e => e !== "SAT") || profile?.exams?.[0] || null;
-  if (!chosenExam || !profile?.exams?.includes(chosenExam)) { setTab("profile-settings"); setScreen("home"); return; }
-    const availableForSelection = getPracticeEligibleQuestions(QUESTIONS, publishedContent).some((question) => question.exam === chosenExam && (!subject || question.subject === subject) && (!topic || question.topic === topic));
-    if (!availableForSelection) {
-      const lesson = LESSONS.find((item) => item.exam === chosenExam && (!subject || item.subject === subject) && (!topic || item.topic === topic)) || LESSONS.find((item) => item.exam === chosenExam && (!subject || item.subject === subject));
-      setSelectedLessonId(lesson?.id || null);
-      setScreen("home");
-      setTab("learn");
-      return;
-    }
+    const chosenExam = exam || profile?.exams?.[0] || null;
+    if (!chosenExam || !profile?.exams?.includes(chosenExam)) { setTab("home"); setScreen("home"); return; }
     setDefaultExam(chosenExam);
     setDefaultSubject(subject);
     setDefaultTopic(topic);
     setScreen("config");
   }
-  const handleStartBookmarked = () => {
-    const eligibleIds = new Set(getPracticeEligibleQuestions(QUESTIONS, publishedContent).filter((question) => profile?.exams?.includes(question.exam) && bookmarks.includes(question.id)).map((question) => question.id));
-    if (!eligibleIds.size) return;
-    const first = QUESTIONS.find((question) => eligibleIds.has(question.id));
-    setQuizConfig({ exam: first.exam, mode: "practice", questionIds: [...eligibleIds], count: eligibleIds.size });
+  const handleStartQuestionSet = (questionIds) => {
+    const allowed = getPracticeEligibleQuestions(QUESTIONS, publishedContent).filter((question) => profile?.exams?.includes(question.exam) && questionIds.includes(question.id));
+    if (!allowed.length) return;
+    const first = allowed[0];
+    setQuizConfig({ exam: first.exam, mode: "practice", questionIds: allowed.map((question) => question.id), count: allowed.length });
     setScreen("quiz");
   };
-  const handleTestTopic = (exam, subject, topic) => {
-    setDefaultExam(exam);
-    setDefaultSubject(subject);
-    setDefaultTopic(topic);
-    setScreen("config");
+  const handleStartBookmarked = () => {
+    const eligibleIds = getPracticeEligibleQuestions(QUESTIONS, publishedContent).filter((question) => profile?.exams?.includes(question.exam) && bookmarks.includes(question.id)).map((question) => question.id);
+    handleStartQuestionSet(eligibleIds);
   };
-
   const handleBegin = (config) => {
     setQuizConfig(config);
     setScreen("quiz");
@@ -5047,28 +2601,26 @@ useEffect(() => {
     setQuizConfig(null);
   };
 
-  if (booting || !authChecked || !minSplashDone) return <SplashScreen />;
-  if (!user) return (
-    <div style={shellStyle}>
-      <SignInScreen onSignedIn={handleSignedIn} />
-    </div>
-  );
+  if (!authChecked) return <div role="status" className="public-site sign-check">Checking your session…</div>;
+  if (profileError) return <div role="alert" className="public-site sign-check">
+    We couldn’t load your profile. <button onClick={() => location.reload()}>Retry</button>
+    <button onClick={handleSignOut}>Sign out</button>
+  </div>;
+  if (!user) return <SignInScreen />;
 
-  if (!onboarded) return (
-    <div style={shellStyle}>
-      <OnboardingScreen onComplete={handleOnboardingComplete} publishedContent={publishedContent} />
-    </div>
-  );
-  if (!onboarded) return (
-    <div style={shellStyle}>
-      <OnboardingScreen onComplete={handleOnboardingComplete} publishedContent={publishedContent} />
-    </div>
+  if (!storedProfile) return (
+    <GuestSetup key={user.uid} onComplete={handleOnboardingComplete} onSignOut={handleSignOut} />
   );
 
   // If in quiz flow, render quiz screens ignoring tabs
   if (screen === "config") return (
     <div style={shellStyle}>
-      <PracticeSetup profile={profile} publishedContent={publishedContent} defaultExam={defaultExam} defaultSubject={defaultSubject} defaultTopic={defaultTopic} onBegin={handleBegin} onBack={() => setScreen("home")} />
+      <PracticeSetup profile={profile} publishedContent={publishedContent} defaultExam={defaultExam} defaultSubject={defaultSubject} defaultTopic={defaultTopic} onBegin={handleBegin} onBack={() => setScreen("home")} onOpenLearn={(exam, subject, topic) => {
+        const lesson = LESSONS.find((item) => item.exam === exam && (!subject || item.subject === subject) && (!topic || topic === "All Topics" || item.topic === topic)) || LESSONS.find((item) => item.exam === exam && (!subject || item.subject === subject));
+        setSelectedLessonId(lesson?.id || null);
+        setScreen("home");
+        setTab("learn");
+      }} />
     </div>
   );
 
@@ -5114,7 +2666,7 @@ useEffect(() => {
           onExit={() => setScreen("home")}
         />
       ) : (
-        <QuizScreen
+        <QuizScreen uid={user.uid}
           config={quizConfig}
           publishedContent={publishedContent}
           bookmarks={bookmarks}
@@ -5155,17 +2707,6 @@ useEffect(() => {
     </div>
   );
 
-  if (screen === "search") return (
-    <div style={shellStyle}>
-      <QuestionSearchScreen onBack={() => setScreen("home")} profile={profile} publishedContent={publishedContent} />
-    </div>
-  );
-
-  if (screen === "notes") return (
-    <div style={shellStyle}>
-      <NotesScreen onBack={() => setScreen("home")} onTestTopic={handleTestTopic} profile={profile} />
-    </div>
-  );
     if (screen === "selectSatTest") return (
     <div style={shellStyle}>
       <PracticeTestSelect
@@ -5197,47 +2738,60 @@ useEffect(() => {
     </div>
   );
 
-  const primaryAreas = ["home", "practice", "learn", "challenges", "analytics", "more", "leaderboard", "sat-resources", "resources", "search", "profile-settings", ...(isContentAdmin ? ["content-review"] : [])];
+  const primaryAreas = ["home", "practice", "learn", "saved", "missed", "analytics", "search", "question-search", "exam-selection", "challenges", "leaderboard", "sat-resources", ...(isContentAdmin ? ["content-review"] : [])];
   const isPrimaryArea = primaryAreas.includes(tab);
-  const navItems = [
-    { id: "home", label: "Home", icon: "home" },
-    { id: "practice", label: "Practice", icon: "book" },
-    { id: "learn", label: "Learn", icon: "school" },
-    { id: "challenges", label: "Challenges", icon: "sparkles" },
-    { id: "leaderboard", label: "Leaderboard", icon: "chart" },
-    { id: "analytics", label: "Progress", icon: "chart" },
-    { id: "more", label: "More", icon: "menu" },
-  ];
-
   return (
-    <div style={shellStyle}>
+    <>
+    {pushAlert && <aside role="status" className="push-notice"><b>{pushAlert.title || "AceBoard"}</b> {pushAlert.body}
+      <button aria-label="Dismiss notification" onClick={()=>setAlert(null)}>×</button></aside>}
+    <Workspace key={user.uid} user={user} account={account} exam={profile.activeExam}
+      readPdf={readCardPdf} savedPlans={<SavedPlans exam={profile.activeExam}/>}
+      prep={{stats:subjectStats,progress:learningProgress,eligible:getPracticeEligibleQuestions(QUESTIONS,publishedContent),start:handleStart,
+        openLesson:lesson=>{
+          const old=learningProgress[lesson.id] || {};
+          handleSaveLearningProgress(lesson.id,{...old,startedAt:old.startedAt||Date.now()});
+          setSelectedLessonId(lesson.id); setTab("learn"); window.scrollTo(0,0);
+        }}}
+      saveProfile={async changes => {
+        await setDoc(doc(db,"users",user.uid),{profile:changes},{merge:true});
+        handleProfilePatch(changes);
+      }}
+      renderProfile={(onTour,onExams) => <AboutScreen key={accountInitialScreen} initialScreen={accountInitialScreen}
+        user={user} onSignOut={handleSignOut} profile={account}
+        onExams={onExams} onTour={onTour} />}
+      area={tab} go={destination => {setSelectedLessonId(null);setAccountInitialScreen("main");setTab(destination)}}
+      patch={updates => handleProfilePatch(updates.exams ? {...updates,exams:[...new Set([...(storedProfile.exams || []), ...updates.exams])]} : updates)}
+      bookmarks={bookmarks} toggle={handleToggleBookmark} logout={handleSignOut} admin={isContentAdmin}
+      initial={satStudy} loadBank={() => callChallengeFunction("getSatAssessment", {})}
+      sync={satStudy => setDoc(doc(db, "users", user.uid), {satStudy}, {merge:true})}>
+    <div>
       {isPrimaryArea && tab !== "analytics" && <StudentWorkspace
         area={tab}
         profile={profile}
         stats={stats}
         subjectStats={subjectStats}
         bookmarks={bookmarks}
+        missedQuestions={missedQuestions}
         questions={QUESTIONS}
         publishedContent={publishedContent}
         learningProgress={learningProgress}
         officialSatResults={satOfficialResults}
         onSaveOfficialSatResult={handleSaveOfficialSatResult}
-        onSaveProfile={handleSaveProfile}
         getActiveChallenges={() => callChallengeFunction("getActiveChallenges", {})}
         startChallenge={(challengeId) => callChallengeFunction("startChallenge", { challengeId })}
         submitChallenge={(challengeId, responses) => callChallengeFunction("submitChallengeAttempt", { challengeId, responses })}
-        getLeaderboard={(scope) => callChallengeFunction("getChallengeLeaderboard", { scope })}
+        getLeaderboard={loadStandings}
         getReviewState={() => callChallengeFunction("getQuestionReviewState", {})}
         recordReview={(data) => callChallengeFunction("recordQuestionReview", data)}
         createDailyChallenge={(data) => callChallengeFunction("createDailyChallenge", data)}
         onRefreshPublishedContent={refreshPublishedContent}
         isContentAdmin={isContentAdmin}
         onStartPractice={(exam, subject, topic) => handleStart(exam, subject, topic)}
-        onStartSatFullTest={() => setScreen("selectSatTest")}
+        onStartQuestionSet={handleStartQuestionSet}
+        onToggleBookmark={handleToggleBookmark}
         onOpenLegacy={(destination) => {
-          if (destination === "missed") { setAccountInitialScreen("review"); setTab("about"); return; }
           if (destination === "delete-account") { setAccountInitialScreen("deleteConfirm"); setTab("about"); return; }
-          const destinations = { saved: "bookmarks", progress: "analytics", account: "about", profile: "about" };
+          const destinations = { progress: "analytics", account: "about", profile: "about", settings: "about" };
           setAccountInitialScreen("main");
           setTab(destinations[destination] || destination);
         }}
@@ -5247,45 +2801,16 @@ useEffect(() => {
         onSignOut={handleSignOut}
         user={user}
       />}
-      {tab === "analytics" && <AnalyticsScreen stats={stats} profile={profile} dailyActivity={dailyActivity} subjectStats={subjectStats} />}
-      {tab === "coach" && <AIHub onBack={() => setTab("home")} />}
-      {tab === "colleges" && <CollegesScreen profile={profile} onManageProfile={() => setTab("profile-settings")} />}
-      {tab === "bookmarks" && <BookmarksScreen bookmarks={bookmarks} onToggleBookmark={handleToggleBookmark} onStartBookmarkQuiz={handleStartBookmarked} profile={profile} practiceEligibleIds={getPracticeEligibleQuestions(QUESTIONS, publishedContent).map((question) => question.id)} />}
-      {tab === "about" && <AboutScreen key={accountInitialScreen} initialScreen={accountInitialScreen} user={user} onSignOut={handleSignOut} profile={profile} missedQuestions={missedQuestions} />}
+      {tab === "analytics" && <AnalyticsScreen profile={profile} subjectStats={subjectStats} onOpenLegacy={(destination) => setTab(destination)} />}
 
-      <nav className="ab-bottom-nav" style={{ maxWidth: Math.min(shellMaxWidth, 780) }}>
-        {navItems.map(({ id, label, icon }) => (
-          <button key={id} className={tab === id ? "is-active" : ""} onClick={() => { setScreen("home"); setTab(id); }}>
-            <Icon name={icon} size={19} color={tab === id ? "#3459d4" : "#788398"} />
-            <span>{label}</span>
-          </button>
-        ))}
-      </nav>
+      {tab === "colleges" && <div className="study-inner"><CollegesScreen profile={profile} /></div>}
+
     </div>
+    </Workspace>
+    </>
   );
 }
 // bridge — already confirmed shape
-/* ============================ SAT Scoring Engine ============================ */
-/* NOTE: College Board's real scoring curve is proprietary and varies slightly per
-   test form. This is a reasonable smoothed approximation for practice purposes only. */
-
-const SAT_CURVE_ANCHORS = [
-  [0, 200], [10, 290], [20, 370], [30, 440], [40, 500],
-  [50, 560], [60, 610], [70, 660], [80, 710], [90, 760], [100, 800],
-];
-
-function pctToScaledScore(pct) {
-  for (let i = 0; i < SAT_CURVE_ANCHORS.length - 1; i++) {
-    const [p1, s1] = SAT_CURVE_ANCHORS[i];
-    const [p2, s2] = SAT_CURVE_ANCHORS[i + 1];
-    if (pct >= p1 && pct <= p2) {
-      const t = (pct - p1) / (p2 - p1);
-      return Math.round((s1 + t * (s2 - s1)) / 10) * 10;
-    }
-  }
-  return pct <= 0 ? 200 : 800;
-}
-
 // Map granular topics to official SAT domains
 const RW_DOMAIN_MAP = {
   "Vocabulary in Context": "Information and Ideas",

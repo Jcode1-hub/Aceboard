@@ -1,0 +1,256 @@
+{
+  "exam": "NECO",
+  "version": 1,
+  "provider": "Stepwise",
+  "papers": [
+    {
+      "slug": "neco-english-2023-obj",
+      "subject": "English Language",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "B",
+          "why": "The instruction asks for an opposite. Genuine means authentic, so a false document supplies the contrast."
+        },
+        {
+          "number": 2,
+          "key": "A",
+          "why": "To repudiate a report is to reject it. Accepting it reverses that decision."
+        },
+        {
+          "number": 3,
+          "key": "C",
+          "why": "Fame means being widely recognised. An unknown person lacks that recognition."
+        },
+        {
+          "number": 4,
+          "key": "B",
+          "why": "Sallow describes an unhealthy, yellowish complexion. A healthy appearance is the contrast."
+        },
+        {
+          "number": 5,
+          "key": "E",
+          "why": "Revolting against an action means actively opposing it. Supporting the action reverses that stance."
+        },
+        {
+          "number": 7,
+          "key": "E",
+          "why": "Distortion misrepresents facts. An accurate account preserves them, regardless of its length."
+        }
+      ]
+    },
+    {
+      "slug": "neco-gm-2023-obj",
+      "subject": "Mathematics",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "C",
+          "why": "A reduction of 25% leaves 75%. Multiply 120 by 0.75 to obtain 90."
+        },
+        {
+          "number": 2,
+          "key": "A",
+          "why": "The binary factors equal 22 and 3 in decimal. Their product is 66 = 64 + 2, giving 1000010 in binary."
+        },
+        {
+          "number": 3,
+          "key": "C",
+          "why": "Add 5 + 0.02 + 0.003 + 0.00004 = 5.02304. Keep a zero in the ten-thousandths place."
+        },
+        {
+          "number": 4,
+          "key": "C",
+          "why": "Write √10 as √5 × √2. Cancel √5 and rationalise 2/√2 to obtain √2."
+        },
+        {
+          "number": 5,
+          "key": "D",
+          "why": "The speed is 88 × 0.55 = 48.4 metres per minute. Covering 1,936 metres takes 40 minutes, or ⅔ hour."
+        },
+        {
+          "number": 6,
+          "key": "C",
+          "why": "The product is 24. Removing two multiples of 9 leaves a remainder of 6."
+        },
+        {
+          "number": 7,
+          "key": "D",
+          "why": "Write 8.1 as 3⁴/10. Its common logarithm is 4 × 0.4771 − 1 = 0.9084."
+        }
+      ]
+    },
+    {
+      "slug": "neco-physics-2023-obj",
+      "subject": "Physics",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "D",
+          "why": "Averaging repeated timings reduces the influence of random variation. A consistent bias can remain in every reading."
+        },
+        {
+          "number": 2,
+          "key": "A",
+          "why": "Electric and magnetic forces act across gaps. Friction and tension both require physical contact."
+        },
+        {
+          "number": 4,
+          "key": "C",
+          "why": "The remaining distance is 20 km. At 60 km/h this takes one third of an hour, or 1,200 seconds."
+        },
+        {
+          "number": 5,
+          "key": "A",
+          "why": "The angle is measured from north, so use the adjacent component. 416 cos 60° = 208 m/s."
+        },
+        {
+          "number": 6,
+          "key": "E",
+          "why": "The left side has units of squared speed, but speed multiplied by time squared does not. The correct displacement relation is 2s = (u + v)t."
+        }
+      ]
+    },
+    {
+      "slug": "neco-chemistry-2023-obj",
+      "subject": "Chemistry",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "D",
+          "why": "Sulphuric acid has two ionisable hydrogen atoms per molecule. It is dibasic, unlike the other acids listed."
+        },
+        {
+          "number": 2,
+          "key": "E",
+          "why": "Forming a sodium ion removes an electron. The nucleus stays intact, so the neutron count is unchanged."
+        },
+        {
+          "number": 4,
+          "key": "D",
+          "why": "There are 2.60/65 = 0.04 moles of zinc. The mole ratio to hydrogen is 1 to 1, so the gas occupies 0.04 × 22.4 = 0.896 dm³."
+        },
+        {
+          "number": 5,
+          "key": "A",
+          "why": "Hot carbon reacts with steam according to C + H₂O → CO + H₂. This mixture is called water gas."
+        },
+        {
+          "number": 8,
+          "key": "C",
+          "why": "Gypsum is hydrated calcium sulphate. Each formula unit contains two molecules of water of crystallisation."
+        },
+        {
+          "number": 9,
+          "key": "A",
+          "why": "A larger electronegativity difference pulls the bonding electrons more strongly towards one atom, increasing charge separation."
+        }
+      ]
+    },
+    {
+      "slug": "neco-biology-2023-obj",
+      "subject": "Biology",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "B",
+          "why": "Cellulose fibres reinforce the plant cell wall. This framework helps cells resist internal pressure."
+        },
+        {
+          "number": 2,
+          "key": "B",
+          "why": "Water enters a freshwater amoeba by osmosis. The contractile vacuole collects and expels the excess."
+        },
+        {
+          "number": 3,
+          "key": "E",
+          "why": "Maize belongs to the genus Zea and the species name is Zea mays. Arachis hypogaea is groundnut."
+        },
+        {
+          "number": 4,
+          "key": "D",
+          "why": "Paramecium has a large macronucleus for everyday cell functions and a smaller micronucleus involved in reproduction."
+        },
+        {
+          "number": 7,
+          "key": "C",
+          "why": "Changes in guard cell turgor alter the width of the stomatal pore, regulating gas exchange."
+        },
+        {
+          "number": 8,
+          "key": "A",
+          "why": "A small outgrowth develops on the parent hydra and eventually detaches as a new individual. This is budding."
+        }
+      ]
+    },
+    {
+      "slug": "neco-economics-2023-obj",
+      "subject": "Economics",
+      "year": 2023,
+      "items": [
+        {
+          "number": 2,
+          "key": "D",
+          "why": "Resources are scarce relative to competing wants. Using them one way limits what remains for other uses."
+        },
+        {
+          "number": 3,
+          "key": "B",
+          "why": "In ascending order the middle two values are 14 and 16. Their average is 15."
+        },
+        {
+          "number": 4,
+          "key": "E",
+          "why": "Count each value. The score 80 appears three times and no other score occurs as often."
+        },
+        {
+          "number": 5,
+          "key": "D",
+          "why": "Land as a natural resource has a fixed aggregate supply in the standard model. Producing equipment can expand capital."
+        },
+        {
+          "number": 7,
+          "key": "C",
+          "why": "Dispersion describes the spread around a central value. The range and mean deviation are particular ways to measure it."
+        }
+      ]
+    },
+    {
+      "slug": "neco-government-2023-obj",
+      "subject": "Government",
+      "year": 2023,
+      "items": [
+        {
+          "number": 1,
+          "key": "E",
+          "why": "Territory describes the geographical space within which a state exercises jurisdiction. Population counts the people within it."
+        },
+        {
+          "number": 2,
+          "key": "C",
+          "why": "Legitimacy exists when people accept a government’s entitlement to rule. Power alone can exist without that acceptance."
+        },
+        {
+          "number": 3,
+          "key": "A",
+          "why": "Charismatic authority rests on followers’ belief in a leader’s extraordinary personal qualities."
+        },
+        {
+          "number": 6,
+          "key": "D",
+          "why": "A state can accept international obligations that constrain its freedom of action, for example through a treaty."
+        },
+        {
+          "number": 7,
+          "key": "C",
+          "why": "Periodic elections create a regular, lawful opportunity for voters to transfer power."
+        }
+      ]
+    }
+  ]
+}
