@@ -72,7 +72,7 @@ function BankRoom(props){
   prep={{review:release.rows}} bookmarks={saved} toggle={id=>setSaved(ids=>ids.includes(id)?ids.filter(x=>x!==id):[...ids,id])}/>;
  return <JambRoom {...props} prep={merged}/>;
 }
-function JambRoom({prep,user,account,area,go,bookmarks,toggle,preview,children}){
+function JambRoom({award,prep,user,account,area,go,bookmarks,toggle,preview,children}){
  const subjects=selectedExamSubjects(account,"JAMB",EXAM_LIST),goal=account.preparation?.JAMB||{};
  const pool=useMemo(()=>{
    const papers=preview?prep.review:prep.eligible.filter(q=>q.exam==="JAMB"&&openYear(q.year)&&q.questionType==="mcq"&&(!q.assets?.length||q.image)).map(q=>({...q,question:q.question||q.stem}));
@@ -98,6 +98,7 @@ function JambRoom({prep,user,account,area,go,bookmarks,toggle,preview,children})
  function save(session){return persist({...store,current:session})}
  function open(s){show(s);window.scrollTo(0,0)}
  function finish(s){
+   if(!preview)award?.({responses:s.ids.flatMap((id,i)=>Number.isInteger(s.answers[i])?[[id,s.answers[i]]]:[])});
    showFirst(!s.practice&&!store.history.some(a=>!a.practice)?s.start:null);
    persist({current:null,history:[s,...store.history.filter(t=>t.start!==s.start)].slice(0,60)});
    enter(false);open(s);

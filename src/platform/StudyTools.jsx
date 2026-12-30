@@ -3,12 +3,32 @@ import React, { useEffect, useRef, useState } from "react";
 import { offlineCards, parseCards } from "./studyTools.js";
 import "./studyTools.css";
 
-export async function request(exam, message, image) {
+export async function request(exam, message, image, onText) {
   const result = await fetch("/api/aceai", {
     method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({message,context:"The active exam is " + exam + ". Focus on this exam.",image})
+    body:JSON.stringify({message,stream:!!onText,context:"The active exam is " + exam + ". Focus on this exam.",image})
   });
   if (!result.ok) throw Error("Unavailable");
+  if(onText && result.headers.get("content-type")?.includes("text/event-stream")){
+    const reader=result.body.getReader(), decoder=new TextDecoder();
+    let pending="",text="",finished=false;
+    for(;;){
+      const {value,done}=await reader.read();
+      pending+=decoder.decode(value,{stream:!done});
+      const lines=pending.split("\n");
+      pending=done?"":lines.pop();
+      for(const line of lines){
+        if(!line.startsWith("data:"))continue;
+        const candidate=JSON.parse(line.slice(5)).candidates?.[0];
+        for(const part of candidate?.content?.parts||[])if(!part.thought&&part.text)text+=part.text;
+        if(candidate?.finishReason)finished=true;
+      }
+      if(text)onText(text);
+      if(done)break;
+    }
+    if(!text.trim()||!finished)throw Error("Incomplete answer");
+    return text;
+  }
   const {reply, imageAccepted} = await result.json();
   if (!reply?.trim() || (image && !imageAccepted)) throw Error("Unavailable");
   return reply;
@@ -34,6 +54,7 @@ async function screenshot(file) {
 export function Coach({exam, go}) {
   const [draft, edit] = useState("");
   const [messages, set] = useState([]);
+  const [partial,write]=useState("");
   const [busy, wait] = useState(false);
   const [image, attach] = useState("");
   const [error, warn] = useState("");
@@ -53,16 +74,17 @@ export function Coach({exam, go}) {
     const context = messages.slice(-3).map(m => "Student: "+m.question+"\nCoach: "+m.reply).join("\n").slice(-4800);
     wait(true); warn("");
     try {
-      const reply = await request(exam, context + "\nStudent: " + question, image || undefined);
+      const reply = await request(exam, context + "\nStudent: " + question, image || undefined,write);
       set([...messages,{question,reply}]); edit(""); attach("");
     } catch {warn("Ace AI couldn't respond. Check your connection and try again. Your draft is still here.")}
-    finally {wait(false)}
+    finally {wait(false);write("")}
   }
   return <section className="ace-help">
     <div className="line"><AceMascot/><b>Ace AI · {exam}</b>
       <button onClick={() => go("cards")}>Flashcards →</button></div>
     {!messages.length && <><h2>Where did you get stuck?</h2><p>Ask about a step or paste a screenshot. Remove personal details before sending to the AI service.</p></>}
     <div aria-live="polite">{messages.map((m,i) => <div key={i}><p className="student-note">{m.question}</p><p>{m.reply}</p></div>)}</div>
+    {partial&&<p aria-busy="true">{partial}</p>}
     <form onSubmit={send} onPaste={e=>{const file=e.clipboardData.files[0];if(file){e.preventDefault();pick(file)}}}>
       {image && <div className="line"><img className="ace-shot" src={image} alt="Attached question"/><button type="button" disabled={busy} onClick={()=>attach("")}>Remove</button></div>}
       <textarea aria-label="Ask Ace AI" maxLength={3000} disabled={busy} value={draft} onChange={e=>edit(e.target.value)} placeholder={"Ask about "+exam+"…"}/>

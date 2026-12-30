@@ -55,12 +55,21 @@ export function questions(skill){
  });
 }
 const sortRoom=members=>Object.values(members).sort((a,b)=>b.xp-a.xp||a.at-b.at||a.alias.localeCompare(b.alias));
-export async function league(store,uid,data,now=Date.now()){
+export async function league(store,uid,data,now=Date.now(),verified=[]){
  const {exam,action="read",skill,answers,id,goal}=data;
  if(!["SAT","JAMB","NECO","WAEC"].includes(exam))throw Error("Invalid exam");
  const today=date(now),week=date(monday(now)),path="leaguePlayers/"+uid+"/exams/"+exam;
  const player=await store.read(path)||{tier:0,xp:0,goal:5,days:{},history:[],week,weekly:0,skills:{},alias:globalThis.crypto.randomUUID()};
- let save=false,result=null,task=null;
+ let save=false,result=null,task=null,earned=0;
+ const credit=player.credit??={};
+ const daily=player.daily?.date===today?player.daily:{date:today,questions:0,lessons:0,drills:0};
+ function award(key,value,kind){
+   const before=credit[key]||0;
+   if(before>=value)return;
+   earned+=value-before;
+   credit[key]=value;
+   if(kind)daily[kind]++;
+ }
  const room=player.room?await store.read(player.room):null;
  if(player.week!==week){
    if(room){
@@ -75,6 +84,11 @@ export async function league(store,uid,data,now=Date.now()){
  if(action==="goal"){
    if(!Number.isInteger(goal)||goal<1||goal>10)throw Error("Invalid goal");
    player.goal=goal;save=true;
+ }else if(action==="activity"){
+   if(!verified.length)throw Error("Invalid activity");
+   for(const item of verified)award(item.key,item.value,item.kind);
+   result={xp:earned};
+   save=earned>0;
  }else if(action==="start"){
    if(!skills.slice(0,exam==="SAT"?3:5).some(s=>s[0]===skill))throw Error("Invalid skill");
    player.task={id:globalThis.crypto.randomUUID(),skill,items:questions(skill)};
@@ -87,28 +101,39 @@ export async function league(store,uid,data,now=Date.now()){
      if(!drill||id!==drill.id||!Array.isArray(answers)||answers.length!==5||!answers.every(v=>Number.isInteger(v)&&v>=0&&v<4))throw Error("Invalid attempt");
      const count=player.days[today]||0;
      const correct=drill.items.filter((q,i)=>q.key===answers[i]).length;
-     const xp=count<10?5+correct*3:0;
-     player.days[today]=count+1;
-     if(count+1>=player.goal)player.goalMet=true;
-     player.skills[drill.skill]=(player.skills[drill.skill]||0)+1;
-     player.xp+=xp;player.weekly+=xp;
-     player.last=result={id,correct,xp,items:drill.items.map(({key,why})=>({key,why}))};
-     player.task=null;save=true;
-     if(xp){
-       if(!player.room){
-         const pool="leaguePools/"+[exam,week,player.tier].join("-");
-         const n=(await store.read(pool))?.count||0;
-         player.room="leagueRooms/"+[exam,week,player.tier,Math.floor(n/20)].join("-");
-         members=(await store.read(player.room))?.members||{};
-         store.write(pool,{count:n+1});
-       }
-       members[player.alias]={alias:player.alias,xp:player.weekly,at:now};
-       store.write(player.room,{members});
+     if(count<10)drill.items.forEach((q,i)=>{
+       // A shuffled set or a new attempt ID cannot reset a prompt's credit.
+       award("d:"+q.prompt,answers[i]===q.key?4:1);
+     });
+     if(earned){
+       daily.drills++;
+       player.days[today]=count+1;
+       if(count+1>=player.goal)player.goalMet=true;
      }
+     player.skills[drill.skill]=(player.skills[drill.skill]||0)+1;
+     player.last=result={id,correct,xp:earned,capped:count>=10,items:drill.items.map(({key,why})=>({key,why}))};
+     player.task=null;save=true;
    }
+ }
+ if(earned){
+   player.xp+=earned;player.weekly+=earned;
+   player.daily=daily;
+   player.activeDays??={};
+   player.activeDays[today]=true;
+   if(!player.room){
+     const pool="leaguePools/"+[exam,week,player.tier].join("-");
+     const n=(await store.read(pool))?.count||0;
+     player.room="leagueRooms/"+[exam,week,player.tier,Math.floor(n/20)].join("-");
+     members=(await store.read(player.room))?.members||{};
+     store.write(pool,{count:n+1});
+   }
+   members[player.alias]={alias:player.alias,xp:player.weekly,at:now};
+   store.write(player.room,{members});
  }
  if(save)store.write(path,player);
  const {tier,xp,weekly,days,history,skills:completed}=player;
- return {tier,xp,weekly,days,history,completed,week,today,goal:player.goal,goalMet:!!player.goalMet,task,result,
+ return {tier,xp,weekly,days,history,completed,week,today,daily,activeDays:player.activeDays||{},
+   learned:Object.keys(credit).filter(k=>k.startsWith("l:")).map(k=>k.slice(2)),
+   goal:player.goal,goalMet:!!player.goalMet,task,result,
    rows:sortRoom(members).map(m=>({name:"Ace "+m.alias.slice(0,6).toUpperCase(),xp:m.xp,me:m.alias===player.alias}))};
 }

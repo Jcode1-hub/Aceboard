@@ -1,8 +1,23 @@
-import {initializeApp} from "firebase/app";
+import {initializeApp,initializeServerApp,deleteApp} from "firebase/app";
 import {getAuth,signInWithEmailAndPassword} from "firebase/auth";
-import {getFirestore,doc,runTransaction,deleteField} from "firebase/firestore/lite";
+import {getFirestore,doc,getDoc,runTransaction,deleteField} from "firebase/firestore/lite";
 import {firebaseConfig} from "../src/firebaseConfig.js";
 import {league,skills} from "../functions/league.mjs";
+import {activityCredits,needsRelease} from "../src/learning/credits.js";
+import {readRelease} from "../src/jamb/firestoreBank.js";
+
+// Resolve the published bank with the student's existing access. Private review
+// pages and client-supplied answer keys must never be used for league credit.
+async function verifyActivity(req){
+  if(!needsRelease(req.body))return activityCredits(req.body);
+  const studentApp=initializeServerApp(firebaseConfig,{authIdToken:req.headers.authorization.slice(7)});
+  try{
+    await getAuth(studentApp).authStateReady();
+    const reader=getFirestore(studentApp);
+    const rows=await readRelease(async path=>(await getDoc(doc(reader,path))).data());
+    return activityCredits(req.body,new Map(rows.map(q=>[q.id,q])));
+  }finally{await deleteApp(studentApp)}
+}
 
 const app=initializeApp(firebaseConfig,"league-service");
 const db=getFirestore(app);
@@ -52,7 +67,7 @@ export default async function handler(req,res){
     const uid=await student(req.headers.authorization);
     if(!uid)return res.status(401).json({error:"Sign in again."});
     const {action="read",exam,skill,id,goal,answers}=req.body||{};
-    if(action!=="removeAccount"&&(!exams.includes(exam)||!["read","goal","start","submit"].includes(action)
+    if(action!=="removeAccount"&&(!exams.includes(exam)||!["read","goal","start","submit","activity"].includes(action)
       ||action==="start"&&!skills.slice(0,exam==="SAT"?3:5).some(s=>s[0]===skill)
       ||action==="goal"&&(!Number.isInteger(goal)||goal<1||goal>10)
       ||action==="submit"&&(typeof id!=="string"||!Array.isArray(answers)||answers.length!==5||!answers.every(v=>Number.isInteger(v)&&v>=0&&v<=3)))){
@@ -63,12 +78,14 @@ export default async function handler(req,res){
       await removePlayer(uid);
       return res.json({removed:true});
     }
+    const verified=action==="activity"?await verifyActivity(req):[];
     const response=await runTransaction(db,transaction=>league({
       read:async path=>(await transaction.get(doc(db,path))).data(),
       write:(path,value)=>transaction.set(doc(db,path),value)
-    },uid,{exam,action,skill,id,goal,answers}));
+    },uid,{exam,action,skill,id,goal,answers},Date.now(),verified));
     return res.status(200).json(response);
   }catch(error){
+    if(error.message==="Invalid activity")return res.status(400).json({error:"Unknown activity."});
     if(error.message==="Invalid attempt")return res.status(409).json({error:"Drill expired."});
     console.error("Study league unavailable",error.code||error.name);
     return res.status(503).json({error:"League unavailable."});

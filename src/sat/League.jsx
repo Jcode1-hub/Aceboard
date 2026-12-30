@@ -4,10 +4,11 @@ import Ace from "../platform/AceMascot.jsx";
 import {Avatar} from "./Avatar.jsx";
 import "./league.css";
 
-function local(uid,data){
+async function local(uid,data){
+ const verified=data.action==="activity"?(await import("../learning/credits.js")).activityCredits(data):[];
  const key="aceboard.league.review:"+uid;
  const db=JSON.parse(localStorage.getItem(key)||"{}");
- return league({read:p=>db[p],write:(p,v)=>{db[p]=v}},uid,data).then(s=>{
+ return league({read:p=>db[p],write:(p,v)=>{db[p]=v}},uid,data,Date.now(),verified).then(s=>{
    localStorage.setItem(key,JSON.stringify(db));return s;
  });
 }
@@ -33,7 +34,7 @@ export function useLeague(exam,user,preview,request,area){
    return ()=>{++seq.current;clearInterval(timer)};
  },[key,area==="leaderboard"]);
  const s={...empty,today:date(Date.now()),week:date(monday(Date.now())),...(state.key===key?state:{loading:true})};
- const days=Object.keys(s.days).sort();
+ const days=Object.keys({...s.days,...s.activeDays}).sort();
  let longest=0,streak=0,prev=0;
  for(const d of days){
    streak=Date.parse(d)-prev===day?streak+1:1;
@@ -83,7 +84,7 @@ export function StatusBar({s,name,user,account,go,pushAlert}){
    return ()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",close)};
  },[]);
  return <div className="academy top-score" ref={ref}>
-   <button title="Current drill streak" onClick={()=>go("progress-settings")}><svg width="18" height="22" viewBox="0 0 20 24" fill={s.streak?"#fc782c":"#94a1b7"}><path d="M10 0Q12 7 4 10L3 6C-6 29 26 28 18 10L15 14Q16 6 10 0"/><path d="M10 12Q2 20 10 22Q17 20 10 12" fill="#ffdb6b"/></svg>{s.streak}</button>
+   <button title="Current study streak" onClick={()=>go("progress-settings")}><svg width="18" height="22" viewBox="0 0 20 24" fill={s.streak?"#fc782c":"#94a1b7"}><path d="M10 0Q12 7 4 10L3 6C-6 29 26 28 18 10L15 14Q16 6 10 0"/><path d="M10 12Q2 20 10 22Q17 20 10 12" fill="#ffdb6b"/></svg>{s.streak}</button>
    <button onClick={()=>go("progress-settings")}><svg width="16" height="20" viewBox="0 0 18 22" fill="#ffbf21"><path d="M9 1 0 13H7L5 22 18 8H11L14 1Z"/></svg>{s.loading||s.offline?"—":s.xp} XP</button>
    <button onClick={()=>go("leaderboard")} aria-label={tiers[s.tier]+" league"}><Shield i={s.tier} size={24}/></button>
    <button aria-label="Notifications" aria-expanded={open} onClick={()=>{show(!open);read(true)}}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 17Q6 14 6 10a6 6 0 0 1 12 0q0 4 2 7ZM10 20q2 3 4 0"/></svg>{inbox.length>0&&!seen&&<i/>}</button>
@@ -108,7 +109,7 @@ export function Leaderboard({s,go}){
  <Collection s={s}/>
  </section>
  <section className="league-card">
- {!s.rows.length?<><Ace/><h2>Earn XP to join this week’s league</h2><p>Complete a drill to join up to 19 other {s.exam} students. Your name stays private.</p></>:<>
+ {!s.rows.length?<><Ace/><h2>Earn XP to join this week’s league</h2><p>Finish a lesson, answer a question correctly or do a drill to join up to 19 other {s.exam} students. Your name stays private.</p></>:<>
  <h2>This week · {s.weekly} XP</h2>
  {s.rows.map((m,i)=><div key={m.name} className={"rank-line"+(m.me?" mine":"")}><b>#{i+1}</b><span>{m.name}{m.me?" (you)":""}</span><b>{m.xp} XP</b></div>)}</>}
  <button className="play" onClick={()=>go("practice")}>Earn XP →</button>
@@ -144,13 +145,13 @@ export function Drills({s,go,...identity}){
  const card=([id,title,subject,description])=><button className="skill-card" key={id} disabled={busy||s.loading} onClick={()=>start([id,title])}><span data-skill={id}>{{words:"Aa",linear:"x",percent:"%",speed:"v",trade:"₦"}[id]}</span><div><small>{subject}</small><b>{title}</b><p>{description}</p></div><strong>›</strong></button>;
  return <div className="academy drills">
  <Notice s={s}/>{error&&<p role="alert">{error}</p>}
- {!round?<><Banner s={s} {...identity}/><h1>Drills</h1><p>Five questions per round. Earn 5 XP for finishing and 3 per correct answer for your first ten rounds each day.</p>
+ {!round?<><Banner s={s} {...identity}/><h1>Drills</h1><p>Five questions per round. Earn 1 XP per new question and 3 more for getting it right. Each question pays once, across up to ten scoring rounds a day.</p>
  <h2>Recommended for today</h2><p>{s.days[s.today]||0} of {s.goal} drills completed · {s.total?"Try one of your least practised skills.":"Start with words in context."}</p>{card(pick)}
  <h2>Practise by skill</h2><div className="skills">{pool.map(card)}</div>
  <button onClick={()=>go("bank")}>Open question bank →</button></>:<section className="league-card round">
  <button disabled={busy} onClick={()=>{set(null);say("")}}>← All drills</button>
  <h2>{round.skill[1]}</h2>
- {r?<><Ace/><h1>{r.correct} / 5 correct</h1><p>{!round.id?"Local practice":r.xp?"+"+r.xp+" XP":"Daily XP limit reached"}</p>
+ {r?<><Ace/><h1>{r.correct} / 5 correct</h1><p>{!round.id?"Local practice":r.xp?"+"+r.xp+" XP":r.capped?"Daily XP limit reached":"Already credited"}</p>
  <button className="play" onClick={()=>go("leaderboard")}>View league →</button>
  {r.items.map(({key,why},i)=><div className="answer-review" key={i}><b>{i+1}. {round.items[i].prompt}</b><p>{key===round.answers[i]?"Correct":"You chose "+round.items[i].options[round.answers[i]]+" · Correct answer"} — {round.items[i].options[key]}</p>{why}</div>)}</>:<>
  <small>Question {round.index+1} of 5</small><h3>{q.prompt}</h3>

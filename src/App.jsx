@@ -2541,6 +2541,12 @@ export default function AceBoard() {
   };
 
   const handleFinish = (answers, pool, timeInfo) => {
+    for(const exam of new Set(pool.map(q=>q.exam))){
+      if(!["SAT","WAEC","NECO","JAMB"].includes(exam))continue;
+      const ids=new Set(pool.filter(q=>q.exam===exam).map(q=>q.id));
+      const responses=answers.filter(a=>ids.has(a.qid)&&String(a.selected??"").trim()).map(a=>[a.qid,a.selected]);
+      if(responses.length)leagueRequest({exam,action:"activity",responses}).catch(()=>setAlert({body:"XP did not sync. Your result is still available."}));
+    }
     setQuizAnswers(answers);
     setQuizPool(pool);
     setQuizTimeInfo(timeInfo || null);
@@ -2584,6 +2590,7 @@ export default function AceBoard() {
   };
 
   const handleSaveLearningProgress = (lessonId, record) => {
+    if(record.completedAt && !learningProgress[lessonId]?.completedAt) window.dispatchEvent(new CustomEvent("ace-study-credit",{detail:{lesson:lessonId}}));
     setLearningProgress(prev => ({ ...prev, [lessonId]: record }));
   };
 
@@ -2779,7 +2786,7 @@ export default function AceBoard() {
       area={tab} go={destination => {setSelectedLessonId(null);setAccountInitialScreen("main");setTab(destination)}}
       patch={updates => handleProfilePatch(updates.exams ? {...updates,exams:[...new Set([...(storedProfile.exams || []), ...updates.exams])]} : updates)}
       bookmarks={bookmarks} toggle={handleToggleBookmark} logout={handleSignOut} admin={isContentAdmin}
-      initial={satStudy} loadBank={() => callChallengeFunction("getSatAssessment", {})}
+      initial={satStudy} loadBank={() => import("./sat/beta.js").then(m=>m.beta)}
       sync={satStudy => setDoc(doc(db, "users", user.uid), {satStudy}, {merge:true})}>
     <div>
       {isPrimaryArea && tab !== "analytics" && <StudentWorkspace

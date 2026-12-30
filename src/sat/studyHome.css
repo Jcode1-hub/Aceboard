@@ -1,0 +1,54 @@
+.study .study-inner:has(.journey){padding-top:30px}
+.study.public-site .journey{container-type:inline-size}
+.study.public-site .journey :is(h1,h2,p){margin:0;line-height:1.16}
+.study.public-site .journey h1{font-size:clamp(27px,4.3cqi,40px);overflow-wrap:anywhere}
+.study.public-site .journey h2{font-size:23px;letter-spacing:-.045em}
+.study.public-site .journey small{display:block;color:var(--accent);font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;margin-bottom:6px}
+.study .journey-intro,.study .quest-list>div,.study .trail>div{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.study .journey-intro{margin-bottom:22px}
+.study.public-site .journey button{background:transparent;border:none;border-radius:12px;font-weight:650}
+.study.public-site .journey-intro button{border:1px solid var(--line);font-size:13px}
+.study .journey-grid{display:grid;grid-template-columns:1.14fr 1fr;gap:20px}
+.study .journey .launch{isolation:isolate;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:266px;border-radius:22px;background:radial-gradient(ellipse at 90% 65%,#478eff 0%,transparent 51%),linear-gradient(115deg,#102863,#193fb6 65%,#245ae6);padding:28px;color:white}
+.study .launch svg{position:absolute;z-index:-1;inset:0;width:100%;height:100%}
+.study .launch .journey-ace{width:35%;height:auto;top:50%;left:auto;right:2%;transform:translateY(-50%);filter:drop-shadow(0 12px 12px #061e7366)}
+.study.public-site .journey .launch small{color:#c3e4ff;margin-bottom:14px}
+.study.public-site .journey .launch h2{max-width:75%;font-size:clamp(25px,3.5cqi,34px);color:#fff}
+.study.public-site .journey .launch p{font-size:14px;color:#e1eeff;max-width:66%;margin:12px 0 24px;line-height:1.5}
+.study.public-site .study-inner .journey .launch button,.study.public-site .study-inner .journey .launch button:hover{background:white;color:#133687;padding:10px 20px;box-shadow:0 4px 0 #829fff;border:0}
+.study .launch button span{margin-left:10px}
+.study .journey .launch button:active{transform:translateY(2px)}
+.study .quest-list,.study .trail,.study .quick-check{background:var(--soft);border-radius:22px;border:1px solid var(--line);padding:22px}
+.study .quest-list{display:grid;grid-template-rows:auto repeat(3,1fr)}
+.study .quest-list>div>b{background:var(--paper);padding:5px 12px;font-size:14px;color:var(--accent);border-radius:20px}
+.study.public-site .quest-list button{display:flex;gap:12px;align-items:center;text-align:left;font-size:14px;line-height:1.35;padding:12px 2px}
+.study .quest-list button span{flex:1}
+.study .quest-list button b,.study .trail>div span{font-size:13px;color:var(--muted)}
+.study .quest-list progress{display:block;appearance:none;width:100%;height:7px;border:0;margin-top:8px;overflow:hidden;border-radius:8px;background:var(--line)}
+.quest-list progress::-webkit-progress-bar{background:transparent}
+.quest-list progress::-webkit-progress-value{background:#27ba91;border-radius:8px}
+.quest-list progress::-moz-progress-bar{background:#27ba91}
+.study.public-site .journey .journey-tip{margin:12px 0 24px;color:var(--muted);font-size:13px;line-height:1.5}
+.study .trail{margin-bottom:22px}
+.study .trail>div{margin-bottom:16px}
+.study.public-site .journey .trail button{width:min(360px,86%);display:flex;align-items:center;gap:16px;text-align:left;margin:0 auto;position:relative;min-height:90px;padding:8px 0;line-height:1.25}
+.study .trail button:nth-child(odd){left:6%}
+.study .trail button:not(:last-child)::after{content:"";position:absolute;top:calc(50% + 29px);left:26px;width:6%;height:34px;border-left:4px dotted var(--line);transform:skewX(38deg);transform-origin:top}
+.study .trail button:nth-child(odd)::after{transform:skewX(-38deg)}
+.study .trail button>b{flex:none;display:grid;place-items:center;width:55px;height:52px;background:var(--paper);border-radius:50%;border:1px solid var(--line);box-shadow:0 5px var(--line)}
+.study .trail .next>b,.study .trail .cleared>b{color:white;background:#2d65ef;box-shadow:0 5px #143b9d;font-size:23px}
+.study .trail .cleared>b{background:#159571;box-shadow:0 5px #10634a}
+.study .trail svg{flex:none}
+.study.public-site .quick-check{margin-bottom:22px}
+.study.public-site .quick-check>button{display:block;width:100%;text-align:left;margin:7px 0}
+.study.public-site .quick-check>button.right{border-color:#129570;box-shadow:inset 4px 0 #129570;opacity:1}
+.study.public-site .quick-check>button.wrong{border-color:#e45661;opacity:1}
+.xp-receipt{position:fixed;top:78px;right:20px;background:#12295d;color:white;padding:12px 18px;border-radius:18px;box-shadow:0 5px 20px #08112933;z-index:500;font-weight:750}
+.xp-receipt button{color:inherit;background:none;border:none;cursor:pointer}
+@container(max-width:710px){
+ .study .journey-grid{grid-template-columns:1fr;gap:14px}
+ .study .journey .launch{padding:21px;min-height:225px}
+ .study .quest-list,.study .trail{padding:16px}
+ .study .journey-intro{margin-bottom:16px}
+ .study.public-site .journey-intro button{font-size:12px;padding:4px 8px;min-height:30px}
+}

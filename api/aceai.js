@@ -3,7 +3,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { message, context, image } = req.body || {};
+  const { message, context, image, stream } = req.body || {};
   const prefix = "data:image/jpeg;base64,";
   if (image != null && (typeof image !== "string" || image.length > 3000000 ||
       !image.startsWith(prefix + "/9j/") || !/^[A-Za-z0-9+/]+=*$/.test(image.slice(prefix.length)))) {
@@ -23,13 +23,13 @@ export default async function handler(req, res) {
 
 Your job: help students figure out *why* they're struggling with a topic and give a clear, practical fix — not generic textbook answers. Be direct, encouraging, and specific. Use short paragraphs. Where useful, break down concepts step by step.
 
-Keep responses focused and complete — aim for around 150-250 words unless the student explicitly asks for more depth. Always finish your thought; never cut off mid-sentence or mid-list.
+Keep responses focused and complete — start with the answer and aim for around 60-120 words unless the student explicitly asks for more depth. Always finish your thought; never cut off mid-sentence or mid-list.
 
 ${context ? `Context about this student: ${context}` : ""}`;
 
   try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent?key=${apiKey}`,
+    const generate = model => fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream===true?"streamGenerateContent?alt=sse&":"generateContent?"}key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -51,11 +51,20 @@ ${context ? `Context about this student: ${context}` : ""}`;
       }
     );
 
+    const fast = stream===true && !image && message.length<1200;
+    let response = await generate(fast?"gemini-3.5-flash-lite":"gemini-3.5-flash");
+    if(fast && [400,404].includes(response.status))response=await generate("gemini-3.5-flash");
     if (!response.ok) {
       console.error("Gemini API error:", response.status);
       return res.status(502).json({ error: "AI service error, try again" });
     }
 
+    if(stream===true){
+      res.setHeader("Content-Type","text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control","no-store, no-transform");
+      for await(const chunk of response.body)res.write(chunk);
+      return res.end();
+    }
     const data = await response.json();
     const reply =
       data?.candidates?.[0]?.content?.parts?.[0]?.text ||
@@ -63,7 +72,8 @@ ${context ? `Context about this student: ${context}` : ""}`;
 
     return res.status(200).json({ reply, imageAccepted: Boolean(image) });
   } catch (err) {
-    console.error("aceai handler error:", err);
+    if(res.headersSent)return res.end();
+    console.error("aceai handler error:", err.name);
     return res.status(500).json({ error: "Something went wrong" });
   }
 }

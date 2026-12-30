@@ -1,3 +1,4 @@
+import {StudyHome,QuickBank,useActivity} from "./StudyHome.jsx";
 import ProfileSettings from "./ProfileSettings.jsx";
 import {useLeague,StatusBar,Leaderboard,Drills,Connect} from "./League.jsx";
 import {useAppearance} from "../website/Navigation.jsx";
@@ -17,7 +18,7 @@ import {EXAM_LIST} from "../exams/registry.js";
 import {selectedExamSubjects} from "../platform/personalization.js";
 import {goalScales,validScore} from "../website/setup.js";
 import {byId,library,report,startSession,transition} from "./diagnostic.js";
-import {matchingAttempt,readPublished,recentPerformance,recordSession,restoreStudy} from "./study.js";
+import {matchingAttempt,recentPerformance,recordSession,restoreStudy} from "./study.js";
 import {Guidance,Lesson,Resources} from "./Teaching.jsx";
 import Results,{Breakdown,percentage} from "./Results.jsx";
 import Sidebar,{ExamPicker} from "./Sidebar.jsx";
@@ -100,6 +101,7 @@ export default function Workspace(props){
 }
 function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,toggle,initial,sync,loadBank,preview,admin,renderProfile,saveProfile,prep,readPdf,savedPlans,children,leagueRequest,pushAlert,securityOpen}){
   const s=useLeague(exam,user,preview,leagueRequest,area);
+  const [award,receipt]=useActivity(s);
   const appearance=useAppearance();
   const visited=useRef(null);
   useEffect(()=>{
@@ -127,14 +129,14 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
   function markRead(){
     const done=study.read.includes(lesson);
     save({...study,read:done?study.read.filter(id=>id!==lesson):[...study.read,lesson]},true);
-    if(!done)playLessonSound(account);
+    if(!done){playLessonSound(account);award({lesson})}
     encourage(!done&&account.lessonMessages!==false?Date.now():0);
   }
   const load=useRef(loadBank);load.current=loadBank;
   useEffect(()=>{
     if(!sat||preview||bundle)return;
     let alive=true;
-    load.current().then(readPublished).then(value=>{if(alive)loaded(value)}).catch(e=>{
+    load.current().then(value=>{if(alive)loaded(value)}).catch(e=>{
       if(alive)loaded({reason:e.code==="functions/failed-precondition"?"Test 1 is not yet available.":"Test 1 is unavailable right now."});
     });
     return ()=>{alive=false};
@@ -160,7 +162,10 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
   function results(s){view(s.attemptId);enter(false);navigate("results")}
   function update(s){
     save(recordSession(study,s),s.phase==="complete"||s.phase==="break"||s.phase==="directions");
-    if(s.phase==="complete")results(s);
+    if(s.phase==="complete"){
+      award({responses:s.questionIds.flatMap(id=>String(s.responses[id]??"").trim()?[[id,s.responses[id]]]:[])});
+      results(s);
+    }
   }
   function begin(ids=null){
     if(!form){navigate(ids?"bank":"full");return}
@@ -204,29 +209,18 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
     if(area==="practice")return <Drills key={exam} {...{s,user,account,name}} go={navigate}/>;
     if(["community","duels"].includes(area))return <Connect area={area} go={navigate}/>;
     if(exam==="JAMB" && prep && ["home","full","analytics","bank","saved"].includes(area))
-      return <Jamb {...{prep,account,user,area:area==="bank"?"practice":area,bookmarks,toggle,preview,children,admin}} go={navigate}/>;
-    if(!sat && area==="bank" && prep)return <PrepPath {...prep} practice exam={exam} account={account} go={navigate}/>;
+      return <>{area==="bank"&&<QuickBank {...{exam,award}}/>}<Jamb {...{award,prep,account,user,area:area==="bank"?"practice":area,bookmarks,toggle,preview,children,admin}} go={navigate}/></>;
+    if(!sat && area==="bank" && prep)return <><QuickBank {...{exam,award}}/><PrepPath {...prep} practice exam={exam} account={account} go={navigate}/></>;
     if(area==="home")return <>
-      <div className="welcome">
-        <div><p className="kicker">{exam} · Preparation plan</p>
-        <h1>{preview?"Your "+exam+" ":"Welcome back, "}<em>{preview?"study plan":name.split(" ")[0]}</em></h1>
-        <button className="target" onClick={()=>navigate("settings")}>{[validScore(exam,plan.target,goalScales)&&"Target "+plan.target,sat&&satColleges.find(c=>c.id===plan.collegeId)?.name,plan.date&&"Exam "+plan.date].filter(Boolean).join("  ·  ")||"Set your exam date and target"} ↗</button></div>
-        <Ace className="ace-art"/>
-      </div>
-      {sat?<>{resumeCard||(!form&&bundle?<><h2>Start with an SAT lesson</h2>{offline}</>:<div className="main-step">
-        <div className="kicker">{focus?"Suggested next lesson":current?"Next step":"First step"}</div>
-        <h2>{focus?focus.name:current?"Keep practising":"Take your first full-length test"}</h2>
-        <p>{focus?focus.correct+" of "+focus.total+" correct across your latest answers. "+library.get(focus.lesson).title:current?"Try a different skill or revisit a saved question.":"Patterns show up after your first full-length test. Set aside 2 hours and 24 minutes, including a 10-minute break."}</p>
-        <div className="line"><button className="solid" onClick={()=>focus?open(focus.lesson):navigate(current?"practice":"full")}>{focus?"Open lesson":current?"Choose a skill":"View test"} →</button>
-          <button onClick={()=>navigate(current?"analytics":"learn")}>{current?"See progress":"Study a lesson first"}</button></div>
-      </div>)}
+      <StudyHome {...{s,exam,name,account,plan,prep,focus,current,open,session,resume,form}} go={navigate}/>
+      {sat?<>{study.session&&!session?resumeCard:!form&&bundle?offline:null}
       <h2>Study by section</h2>
       {sections.map(section=>{
         const list=lessons.filter(l=>l.subject===section);
         return <button className="study-row" key={section} onClick={()=>subset(section)}><b>{section}</b><span>{list.filter(l=>study.read.includes(l.id)).length}/{list.length} lessons read →</span></button>
       })}
       {history.length>0&&<><h2>Last attempt</h2><HistoryRow attempt={history[0]} bank={bank} results={results}/></>}
-      </>:<PrepPath {...prep} exam={exam} account={account} go={navigate}/>}
+      </>:<details><summary>Subject progress and recommendations</summary><PrepPath {...prep} exam={exam} account={account} go={navigate}/></details>}
       {!preview&&<div className="line"><button onClick={()=>navigate("challenges")}>Challenges →</button><button onClick={()=>navigate("leaderboard")}>Leaderboard →</button></div>}
     </>;
     if(!sat)return null;
@@ -236,7 +230,7 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
       completed={study.read.includes(lesson)} complete={markRead}/>;
     if(area==="full")return <><div className="kicker">SAT · Practice library</div><h1>Full-length tests</h1>
       <div className="test-one"><div className="line"><span className="test-number">01</span><h2>SAT Practice Test 1</h2></div>
-      <p>Original AceBoard diagnostic · Fixed modules · AceBoard score estimate</p>
+      <p>Practice beta · Original AI-assisted AceBoard questions · Fixed modules · Estimated scores</p>
       <div className="study-row">Reading and Writing <strong>2 × 27 questions · 32 min each</strong></div>
       <div className="study-row">Break <strong>10 min</strong></div>
       <div className="study-row">Math <strong>2 × 22 questions · 35 min each</strong></div>
@@ -287,6 +281,7 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
     <div className="public-site study"><Sidebar key={exam} profileEnabled={!!saveProfile||!!renderProfile||!!patch} uid={user.uid} photo={account.picture||user.photoURL} tour={tour} setTour={setTour} {...{account,exam,area,name,preview,logout,admin,switchTo}} go={navigate}/></div>
     <div className="academy-content">
     {exam&&<div className="public-site study"><StatusBar key={exam} {...{s,name,user,account,pushAlert}} go={navigate}/></div>}
+    {receipt}
     <AceLoader key={area} brief/>
     {page?<main className="public-site study study-main"><div className="study-inner" key={area==="lesson"?area+lesson:area}>
       {preview&&!["practice","leaderboard"].includes(area)&&<small className="mobile-preview">Local practice · Saved on this device</small>}
