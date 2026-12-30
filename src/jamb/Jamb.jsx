@@ -52,7 +52,7 @@ export default function Jamb(props){
  </>;
 }
 function BankRoom(props){
- const {user,prep,run}=props;
+ const {user,prep,run,area}=props;
  const [saved,setSaved]=useState([]);
  const [release,setRelease]=useState(null),[attempt,retry]=useState(0);
  useEffect(()=>{
