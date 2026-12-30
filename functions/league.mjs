@@ -62,6 +62,15 @@ export async function league(store,uid,data,now=Date.now(),verified=[]){
  const player=await store.read(path)||{tier:0,xp:0,goal:5,days:{},history:[],week,weekly:0,skills:{},alias:globalThis.crypto.randomUUID()};
  let save=false,result=null,task=null,earned=0;
  const credit=player.credit??={};
+ const activity=player.activity??={};
+ function log(kind,total,correct){
+   const stats=activity[today]??={};
+   const group=stats[kind]??={total:0,correct:0};
+   group.total+=total;group.correct+=correct;
+   const hour=new Date(now).getUTCHours();
+   const hours=player.hours??={};
+   hours[hour]=(hours[hour]||0)+total;
+ }
  const daily=player.daily?.date===today?player.daily:{date:today,questions:0,lessons:0,drills:0};
  function award(key,value,kind){
    const before=credit[key]||0;
@@ -86,9 +95,17 @@ export async function league(store,uid,data,now=Date.now(),verified=[]){
    player.goal=goal;save=true;
  }else if(action==="activity"){
    if(!verified.length)throw Error("Invalid activity");
-   for(const item of verified)award(item.key,item.value,item.kind);
+   // Keep first responses for accuracy, including wrong answers worth zero XP.
+   // Retrying a miss can earn its credit but cannot rewrite the first result.
+   for(const item of verified){
+     if(item.kind==="questions"&&!Object.hasOwn(credit,item.key)){
+       log("questions",1,Number(item.value>0));
+       credit[item.key]=0;save=true;
+     }
+     award(item.key,item.value,item.kind);
+   }
    result={xp:earned};
-   save=earned>0;
+   save=save||earned>0;
  }else if(action==="start"){
    if(!skills.slice(0,exam==="SAT"?3:5).some(s=>s[0]===skill))throw Error("Invalid skill");
    player.task={id:globalThis.crypto.randomUUID(),skill,items:questions(skill)};
@@ -101,6 +118,9 @@ export async function league(store,uid,data,now=Date.now(),verified=[]){
      if(!drill||id!==drill.id||!Array.isArray(answers)||answers.length!==5||!answers.every(v=>Number.isInteger(v)&&v>=0&&v<4))throw Error("Invalid attempt");
      const count=player.days[today]||0;
      const correct=drill.items.filter((q,i)=>q.key===answers[i]).length;
+     log("drills",drill.items.length,correct);
+     const counter=(player.drillStats??={})[drill.skill]??={total:0,correct:0};
+     counter.total+=drill.items.length;counter.correct+=correct;
      if(count<10)drill.items.forEach((q,i)=>{
        // A shuffled set or a new attempt ID cannot reset a prompt's credit.
        award("d:"+q.prompt,answers[i]===q.key?4:1);
@@ -133,6 +153,8 @@ export async function league(store,uid,data,now=Date.now(),verified=[]){
  if(save)store.write(path,player);
  const {tier,xp,weekly,days,history,skills:completed}=player;
  return {tier,xp,weekly,days,history,completed,week,today,daily,activeDays:player.activeDays||{},
+   activity,hours:player.hours||{},drillStats:player.drillStats||{},
+   solved:Object.keys(credit).filter(k=>k.startsWith("q:")&&credit[k]>0).length,
    learned:Object.keys(credit).filter(k=>k.startsWith("l:")).map(k=>k.slice(2)),
    goal:player.goal,goalMet:!!player.goalMet,task,result,
    rows:sortRoom(members).map(m=>({name:"Ace "+m.alias.slice(0,6).toUpperCase(),xp:m.xp,me:m.alias===player.alias}))};

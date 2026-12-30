@@ -1,3 +1,8 @@
+import Collection from "./Collection.jsx";
+import {Look} from "./Avatar.jsx";
+import Planner from "./Planner.jsx";
+import Paper from "./Paper.jsx";
+import Stats from "./Stats.jsx";
 import {StudyHome,QuickBank,useActivity} from "./StudyHome.jsx";
 import ProfileSettings from "./ProfileSettings.jsx";
 import {useLeague,StatusBar,Leaderboard,Drills,Connect} from "./League.jsx";
@@ -180,7 +185,7 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
     window.scrollTo(0,0);
   }
   function subset(section){navigate("learn");filter(section)}
-  const offline=<div className="example" role="status">{!bundle?"Checking test availability…":<>
+  const offline=<div className="example" role="status">{!bundle?<><Ace mood="study"/> Checking test availability…</>:<>
     <h3>{bundle.reason}</h3><p>Study a worked example or use official practice materials while the AceBoard test is unavailable.</p>
     <div className="line"><button onClick={()=>navigate("learn")}>Explore lessons</button>
       <button onClick={()=>navigate("resources")}>Official resources</button>
@@ -201,10 +206,13 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
   const attempt=history.find(s=>s.attemptId===attemptId);
   function content(){
     if(area==="exam-selection"||!exam&&area!=="about")return <ExamPicker account={account} switchTo={switchTo}/>;
+    if(area==="planner")return <Planner key={exam} {...{exam,account,s,study,prep,focus,open}} save={saveProfile||patch} go={navigate}/>;
+    if(area==="full"&&["WAEC","NECO"].includes(exam))return <Paper key={exam} {...{exam,user,account,bookmarks,toggle,award}} go={navigate}/>;
     if(area==="settings")return <Settings account={account} exam={exam} patch={patch} go={navigate}/>;
     if(area==="guide"||area==="study")return <Guidance exam={exam} study={area==="study"} go={navigate}/>;
     if(!preview && area==="cards")return <Cards key={exam} uid={user.uid} exam={exam} readPdf={readPdf}/>;
     if(!preview && area==="coach")return <><Coach key={exam} exam={exam} go={navigate}/>{savedPlans}</>;
+    if(area==="collection"||area==="customize")return <Collection autoOpen={area==="customize"} key={exam} {...{s,account,name}} save={saveProfile||patch} go={navigate}/>;
     if(area==="leaderboard")return <Leaderboard key={exam} s={s} go={navigate}/>;
     if(area==="practice")return <Drills key={exam} {...{s,user,account,name}} go={navigate}/>;
     if(["community","duels"].includes(area))return <Connect area={area} go={navigate}/>;
@@ -212,7 +220,7 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
       return <>{area==="bank"&&<QuickBank {...{exam,award}}/>}<Jamb {...{award,prep,account,user,area:area==="bank"?"practice":area,bookmarks,toggle,preview,children,admin}} go={navigate}/></>;
     if(!sat && area==="bank" && prep)return <><QuickBank {...{exam,award}}/><PrepPath {...prep} practice exam={exam} account={account} go={navigate}/></>;
     if(area==="home")return <>
-      <StudyHome {...{s,exam,name,account,plan,prep,focus,current,open,session,resume,form}} go={navigate}/>
+      <StudyHome {...{s,exam,name,account,plan,prep,focus,current,open,session,resume,form,history,bank,study}} go={navigate}/>
       {sat?<>{study.session&&!session?resumeCard:!form&&bundle?offline:null}
       <h2>Study by section</h2>
       {sections.map(section=>{
@@ -256,7 +264,7 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
     }
     if(area==="resume")return resumeCard||offline;
     if(area==="results"&&attempt)return <Results key={attemptId} uid={user.uid} attempt={attempt} bank={bank} lesson={open} practice={practice} go={navigate} bookmarks={bookmarks} toggle={toggle} retry={begin}/>;
-    if(area==="analytics")return <><h1>SAT progress</h1>
+    if(area==="analytics")return <>
       <p>{study.read.length} of {lessons.length} lessons marked as read.</p>
       {!form?offline:!current?<><p>Complete a test or a practice set to see your results.</p><button onClick={()=>navigate("full")}>View diagnostic →</button></>:<>
         <h2>Attempt history</h2>
@@ -276,24 +284,25 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
     }
     return null;
   }
-  const page=content();
-  return <div className="study-shell">
+  const inner=content();
+  const page=area==="analytics"?<Stats key={exam} {...{s,prep,study,history,bank,current,open,results,begin}} go={navigate}>{inner||(children&&<details><summary>Earlier practice reports</summary>{children}</details>)}</Stats>:inner;
+  return <Look.Provider value={account.looks?.[exam]||{}}><div className="study-shell">
     <div className="public-site study"><Sidebar key={exam} profileEnabled={!!saveProfile||!!renderProfile||!!patch} uid={user.uid} photo={account.picture||user.photoURL} tour={tour} setTour={setTour} {...{account,exam,area,name,preview,logout,admin,switchTo}} go={navigate}/></div>
     <div className="academy-content">
     {exam&&<div className="public-site study"><StatusBar key={exam} {...{s,name,user,account,pushAlert}} go={navigate}/></div>}
     {receipt}
-    <AceLoader key={area} brief/>
+    <AceLoader key={area} area={area} brief/>
     {page?<main className="public-site study study-main"><div className="study-inner" key={area==="lesson"?area+lesson:area}>
       {preview&&!["practice","leaderboard"].includes(area)&&<small className="mobile-preview">Local practice · Saved on this device</small>}
       {status}{page}
     </div></main>:area==="about"?<main className="public-site study study-main"/>:<div className="public-site study study-existing">{children}</div>}
     </div>
-    {cheer!==0&&area==="lesson"&&<div className="public-site study settings-layer"><div role="status" className="lesson-cheer"><Ace/>Lesson complete. Try a question while it’s fresh.</div></div>}
-    {(settingsOpen||area==="about")&&<ProfileSettings {...{s,name,appearance}} initialTab={settingsOpen==="progress-settings"?4:settingsOpen==="security"||securityOpen?6:0} openPlan={()=>navigate("settings")} account={account} user={user} save={saveProfile||patch} close={closeSettings} preview={!!preview}>
+    {cheer!==0&&area==="lesson"&&<div className="public-site study settings-layer"><div role="status" className="lesson-cheer"><Ace mood="joy"/>Lesson complete. Try a question while it’s fresh.</div></div>}
+    {(settingsOpen||area==="about")&&<ProfileSettings onCollection={custom=>navigate(custom?"customize":"collection")} onStats={()=>navigate("analytics")} {...{s,name,appearance}} initialTab={settingsOpen==="progress-settings"?4:settingsOpen==="security"||securityOpen?6:0} openPlan={()=>navigate("settings")} account={account} user={user} save={saveProfile||patch} close={closeSettings} preview={!!preview}>
       {renderProfile?.(()=>{closeSettings();setTour(true)},()=>navigate("exam-selection"))}
     </ProfileSettings>}
     {!preview && exam && !tour && !["coach","about","exam-selection","content-review"].includes(area) && <AceButton key={exam} exam={exam} go={navigate}/>}
-  </div>
+  </div></Look.Provider>
 }
 
 function HistoryRow({attempt,bank,results}){

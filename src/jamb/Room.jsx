@@ -16,12 +16,12 @@ function Feedback({q,answer,preview,messages}){
  async function ask(){
    wait(true);
    try{
-     const response=await request("JAMB","Explain why the keyed answer fits. Point out any uncertainty. "+[q.instruction,q.passage,q.question,...q.options,"Keyed answer "+q.options[q.answer]].filter(Boolean).join("\n"));
+     const response=await request(q.exam||"JAMB","Explain why the keyed answer fits. Point out any uncertainty. "+[q.instruction,q.passage,q.question,...q.options,"Keyed answer "+q.options[q.answer]].filter(Boolean).join("\n"));
      set(response);
    }catch{set("Ace AI couldn’t connect. Try again later.")}finally{wait(false)}
  }
  return <div className="study-feedback" role="status">
-   <AceMascot/><div><b>{answer===q.answer?"Correct!":"Incorrect · The answer is "+"ABCD"[q.answer]}</b>
+   <AceMascot mood={answer===q.answer?"joy":"think"}/><div><b>{answer===q.answer?"Correct!":"Incorrect · The answer is "+"ABCD"[q.answer]}</b>
    {messages&&<small>{answer===q.answer?"Nice work. Can you explain why?":"Try ruling out each other option before moving on."}</small>}
    {q.explanation?<details><summary>Show explanation</summary><p><Text value={q.explanation}/></p></details>:
      preview?<small>No written explanation for this question yet.</small>:
@@ -86,7 +86,7 @@ function WorkingPanel({q,page,close}){
  {q.image&&<div className="controls"><button aria-pressed={!mark} onClick={()=>choose(false)}>Scratch paper</button>
  <button aria-pressed={mark} onClick={()=>choose(true)}>Draw on diagram</button></div>}
  {!mark&&<Diagram question={q}/>}
- <Working key={String(mark)} page={page+(mark?":diagram":"")} exam="JAMB" diagram={mark?q.image:null}/>
+ <Working key={String(mark)} page={page+(mark?":diagram":"")} allowPhoto={false} diagram={mark?q.image:null}/>
  </aside>
 }
 function ReviewGrid({items,session,jump}){
@@ -174,7 +174,7 @@ export default function Room({preferences={},failed,session,items,save,finish,ex
    else jump(index+1);
  }
  const isQ=view==="question";
- return createPortal(<div className="public-site study utme room" role="dialog" aria-modal="true" aria-label="JAMB test room">
+ return createPortal(<div className="public-site study utme room" role="dialog" aria-modal="true" aria-label={(q.exam||"JAMB")+" test room"}>
  <header><div className="roomtop">
  <button className="pause-btn" onClick={()=>update({},false,true)}>Save and exit</button>
  <MusicControl compact/>
@@ -195,7 +195,7 @@ export default function Room({preferences={},failed,session,items,save,finish,ex
  {"speechSynthesis" in window&&<button aria-label="Read aloud" onClick={speak}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 9h4l5-5v16l-5-5H3zM15 8q4 4 0 8M18 5q7 7 0 14"/></svg></button>}
  <button className="phone" onClick={move} aria-label="Next">›</button></div>
  {panel==="calculator"&&<FloatingCalculator position={calcPosition} close={()=>show("")}/>}
- {panel==="work"&&<WorkingPanel key={"working-"+q.id} q={q} page={uid+":JAMB:"+session.start+":"+q.id} close={()=>show("")}/>}
+ {panel==="work"&&<WorkingPanel key={"working-"+q.id} q={q} page={uid+":"+(q.exam||"JAMB")+":"+session.start+":"+q.id} close={()=>show("")}/>}
  {q.passage&&<details open><summary>Reading passage</summary><p><Text value={q.passage}/></p></details>}
  {q.instruction&&<p className="instruction"><Text value={q.instruction}/></p>}
  {panel!=="work"&&<Diagram key={"diagram-"+q.id} question={q}/>}

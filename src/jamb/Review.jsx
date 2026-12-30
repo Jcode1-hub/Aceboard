@@ -30,7 +30,7 @@ export default function Review(){
  const [profile,update]=useState(()=>JSON.parse(localStorage.getItem("jamb-preview-"+slot)||"null")||{name:"Judah",exams:["JAMB"],targets:{JAMB:{subjects:["Biology","Chemistry","Physics"]}},preparation:{JAMB:{target:320}}});
  const savedKey="jamb-preview-saved"+(params.has("check")?"-check":"");
  const [saved,setSaved]=useState(()=>JSON.parse(localStorage.getItem(savedKey)||"[]"));
- if(!rows.length)return <p role="status">Loading private preview…</p>;
+ if(!rows.length&&!params.has("waec"))return <p role="status">Loading private preview…</p>;
  if(params.has("bank")&&!audit)return <Bank rows={rows}/>;
  function toggle(id){
    const next=saved.includes(id)?saved.filter(k=>k!==id):[...saved,id];

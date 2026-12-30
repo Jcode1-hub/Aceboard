@@ -66,7 +66,7 @@ function BankRoom(props){
    const items=new Map([...prep.eligible,...release.rows].map(q=>[q.id,q]));
    return {...prep,eligible:[...items.values()]};
  },[prep,release,user.uid]);
- if(release?.uid!==user.uid)return <AceLoader/>;
+ if(release?.uid!==user.uid)return <AceLoader area={area}/>;
  if(release.error)return <div className="utme" role="alert">We couldn’t load your questions. Your saved test is still on this device. <button className="primary" onClick={()=>{setRelease(null);retry(n=>n+1)}}>Try again</button></div>;
  if(run)return <JambRoom {...props} user={{...user,uid:"jamb-preview-"+user.uid+"-"+run}} preview
   prep={{review:release.rows}} bookmarks={saved} toggle={id=>setSaved(ids=>ids.includes(id)?ids.filter(x=>x!==id):[...ids,id])}/>;
@@ -98,7 +98,7 @@ function JambRoom({award,prep,user,account,area,go,bookmarks,toggle,preview,chil
  function save(session){return persist({...store,current:session})}
  function open(s){show(s);window.scrollTo(0,0)}
  function finish(s){
-   if(!preview)award?.({responses:s.ids.flatMap((id,i)=>Number.isInteger(s.answers[i])?[[id,s.answers[i]]]:[])});
+   if(!preview)award?.({responses:s.ids.flatMap((id,i)=>Number.isInteger(s.answers[i])?[[id,s.order?.[i]?.[s.answers[i]]??s.answers[i]]]:[])});
    showFirst(!s.practice&&!store.history.some(a=>!a.practice)?s.start:null);
    persist({current:null,history:[s,...store.history.filter(t=>t.start!==s.start)].slice(0,60)});
    enter(false);open(s);
@@ -148,7 +148,7 @@ function JambRoom({award,prep,user,account,area,go,bookmarks,toggle,preview,chil
    <svg className="trail-line" viewBox="0 0 300 540" preserveAspectRatio="none" aria-hidden="true"><path d="M150 46 C150 118 66 100 66 182 S233 217 233 320 S150 388 150 497" fill="none" stroke="currentColor" strokeWidth="5" strokeDasharray="5 10" strokeLinecap="round"/></svg>
    <div className="stage one"><button onClick={()=>go("settings")} className={"badge "+(ready?"done":"live")}>{icon(ready?"done":"flag")}</button><b>{ready?"Subjects selected":"Choose subjects"}</b>
    <small>{ready?subjects.map(short).join(" · "):"English + 3 electives"}</small></div>
-   <div className="stage two"><Ace className="path-ace"/><button className={"badge "+(latest?"done":"live")} onClick={()=>current?resumeNow():go("full")}>{icon(latest?"done":"test")}</button>
+   <div className="stage two"><Ace className="path-ace" mood={latest?"joy":current?"fire":"wink"}/><button className={"badge "+(latest?"done":"live")} onClick={()=>current?resumeNow():go("full")}>{icon(latest?"done":"test")}</button>
    <b>{paper?.year} Full-length test</b><small>{paper?"Choose subjects and mode":"Explore years and subjects"}</small></div>
    <div className="stage three"><button className={"badge "+(latest?(retry.length?"live":"done"):"")} disabled={!latest} onClick={act}>{icon(latest&&!retry.length?"done":"practice")}</button>
    <b>Targeted practice</b><small>{latest?(retry.length?retry.length+" to revisit":"All caught up"):"Unlocks after your test"}</small></div>

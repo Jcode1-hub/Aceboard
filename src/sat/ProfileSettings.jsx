@@ -41,7 +41,7 @@ async function thumbnail(file){
  }finally{URL.revokeObjectURL(url)}
 }
 
-export default function ProfileSettings({account,user,save,close,children,preview,s,name,appearance,openPlan,initialTab=0}){
+export default function ProfileSettings({onCollection,onStats,account,user,save,close,children,preview,s,name,appearance,openPlan,initialTab=0}){
  const dialog=useRef(null),file=useRef(null);
  const current=useLanguage();
  const [base,setBase]=useState(()=>({
@@ -94,7 +94,16 @@ export default function ProfileSettings({account,user,save,close,children,previe
   </header>
   {tab===1||tab===2?<section className="settings-soon"><img src="/ace.webp" width="80" alt=""/><h3>{tabs[tab]}</h3><p>{t("Coming soon","Bientôt disponible","Próximamente")}</p></section>:
   <div className="settings-body">
+   {tab===0&&s.exam&&<div className="joined-line">
+    {user.metadata?.creationTime&&<span>Joined {new Date(user.metadata.creationTime).toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})}</span>}
+    <span>{s.exam} · {account.preparation?.[s.exam]?.date||"Exam date not set"}</span>
+   </div>}
    {(tab===0||tab===4)&&s.exam&&<AccountSummary {...{s,user,account,name}} progress={tab===4}/>}
+   {(tab===0||tab===4)&&s.exam&&<div className="line">
+    <button className="solid" disabled={busy} onClick={()=>{if(!dirty||confirm("Discard your unsaved profile changes?"))onCollection(true)}}>Customize avatar</button>
+    <button disabled={busy} onClick={()=>{if(!dirty||confirm("Discard your unsaved profile changes?"))onCollection()}}>Your collection</button>
+    <button disabled={busy} onClick={()=>{if(!dirty||confirm("Discard your unsaved profile changes?"))onStats()}}>View Stats →</button>
+   </div>}
    {tab===3&&<div className="academy"><h3>Appearance</h3>{["system","light","dark"].map(mode=><button key={mode} className="option" aria-pressed={appearance[0]===mode} onClick={()=>appearance[1](mode)}>{mode[0].toUpperCase()+mode.slice(1)}</button>)}</div>}
    {tab===5&&<div className="academy"><h3>Study preferences</h3>{s.exam&&<button className="option" onClick={()=>{if(!dirty||window.confirm("Discard your unsaved profile changes?"))openPlan()}}>{s.exam} plan settings →</button>}<MusicControl/></div>}
    <form onSubmit={submit} hidden={tab!==0&&tab!==5}>

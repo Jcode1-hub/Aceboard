@@ -6,6 +6,8 @@ import WorkspaceTour from "./WorkspaceTour.jsx";
 import "./rail.css";
 
 const paths={
+ planner:"M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M8 15l3 3 5-5",
+ collection:"m12 2 8 4v7l-8 9-8-9V6ZM4 7l8 6 8-6M12 13v9",
  bank:"M3 6l9-4 9 4-9 4zM3 12l9 4 9-4M3 18l9 4 9-4",
  community:"M3 4h14v11H9l-5 4v-4H3zM20 9h1v11l-4-2h-4",
  duels:"M3 3l4 1 12 13-2 2L4 7zM14 20l6-6m-3 3 5 5M15 9l5-6 1 4-4 4M3 14l7 7m-3-4-5 5",
@@ -68,9 +70,9 @@ export default function Sidebar({account,exam,area,go,switchTo,name,preview,logo
   function open(id){set("");show(false);go(id)}
   const sat=exam==="SAT";
   const groups=[
-    ["Workspace",[["home","Home"],["leaderboard","Leaderboard"]]],
-    ["Learning",[...(!preview?[["coach","Ace AI"]]:[]),...(!preview||sat?[["learn",exam+" lessons"]]:[]),...(sat?[["words","Vocabulary"]]:[]),["analytics",exam==="JAMB"?"Performance analysis":"Progress"],...(!preview?[["cards","Flashcards"]]:[])]],
-    ["Practice",[["bank","Question bank"],["practice","Drills"],...(sat||exam==="JAMB"?[["full","Full-length tests"]]:[]),["saved","Saved questions"]]],
+    ["Workspace",[["home","Home"],["leaderboard","Leaderboard"],["collection","Collection"]]],
+    ["Learning",[["planner","Study planner"],...(!preview?[["coach","Ace AI"]]:[]),...(!preview||sat?[["learn",exam+" lessons"]]:[]),...(sat?[["words","Vocabulary"]]:[]),["analytics","Stats"],...(!preview?[["cards","Flashcards"]]:[])]],
+    ["Practice",[["bank","Question bank"],["practice","Drills"],["full",sat||exam==="JAMB"?"Full-length tests":"Objective practice"],["saved","Saved questions"]]],
     ["Connect",[["community","Community"],["duels","Duels"],...(!preview?[["challenges","Challenges"]]:[])]],
     ["More from AceBoard",[["guide","How "+exam+" works"],["study","How to study"],...(sat?[["resources","Official resources"]]:preview?[]:[["search","Search"]]),...(!preview?[["colleges","College guide"]]:[]),...(admin?[["content-review","Content review"]]:[])]]
   ];
@@ -86,7 +88,7 @@ export default function Sidebar({account,exam,area,go,switchTo,name,preview,logo
         {menu==="exams"&&<div>{account.exams.filter(available).map(id=><button key={id} onClick={()=>{switchTo(id);show(false);set("")}}>{id}{exam===id?" ✓":""}</button>)}<button onClick={()=>open("exam-selection")}>＋ Add another exam</button></div>}
       </div>}
       {exam&&groups.map(([label,links])=><nav aria-label={label} key={label}><small>{label}</small>
-        {links.map(([id,text])=><button key={id} title={text} aria-label={text} aria-current={area===id?"page":undefined} onClick={()=>open(id)}><Glyph name={id}/><span>{text}</span></button>)}
+        {links.map(([id,text])=><button key={id} title={text} aria-label={text} aria-current={area===id||area==="customize"&&id==="collection"?"page":undefined} onClick={()=>open(id)}><Glyph name={id}/><span>{text}</span></button>)}
       </nav>)}
       {sat&&<small className="soon">Calendar<br/>Coming soon</small>}
       {preview&&profileEnabled&&<button className="preview-profile" aria-label="Profile and account" title="Profile and account" onClick={()=>open("about")}><Avatar id={account.avatar} photo={photo} name={name}/><b>{name}</b></button>}

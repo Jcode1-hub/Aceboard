@@ -28,8 +28,16 @@ export function countVisit(area){
  }catch{}
 }
 export const openCookies=()=>window.dispatchEvent(new Event("ace-cookies"));
-export function AceLoader({brief=false}){
- return <div className={brief?"ace-loading transition-ace":"ace-loading"} aria-hidden={brief} role={brief?undefined:"status"} aria-label="Loading AceBoard"><Ace className="ace-bob"/></div>
+const expressions={practice:"fire",duels:"fire",challenges:"fire",leaderboard:"fire",bank:"study",learn:"study",lesson:"study",guide:"study",words:"study",cards:"study",analytics:"think",coach:"think",full:"think",results:"joy",community:"wink",home:"wink"};
+export function AceLoader({brief=false,area}){
+ const [frame,advance]=useState(0);
+ useEffect(()=>{
+   if(brief||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+   const timer=setInterval(()=>advance(n=>(n+1)%4),1450);
+   return ()=>clearInterval(timer);
+ },[brief]);
+ const mood=[expressions[area]||"wink","think","study","joy"][frame];
+ return <div className={brief?"ace-loading transition-ace":"ace-loading"} aria-hidden={brief} role={brief?undefined:"status"} aria-label="Loading AceBoard"><Ace key={mood} mood={mood} className="ace-bob"/></div>
 }
 export default function StorageChoices(){
  const [choice,set]=useState(current),[optional,change]=useState(choice===true);

@@ -12,8 +12,25 @@ dialog.storage-ui::backdrop{background:#071224a6}
 .storage-ui input{width:18px;height:18px}
 .ace-loading{display:grid;place-items:center;min-height:100dvh;background:Canvas}
 [data-appearance=dark] .ace-loading{background:#101216}
-.ace-loading .ace-bob{animation:bob-ace .55s ease-in-out infinite alternate}
-.ace-loading.transition-ace{position:fixed;z-index:6;pointer-events:none;background:transparent;right:24px;bottom:90px;min-height:0;animation:visit-ace .48s both}
-@keyframes bob-ace{to{transform:translateY(-8px) rotate(6deg)}}
-@keyframes visit-ace{0%,100%{opacity:0;visibility:hidden;transform:translateY(8px)}35%,60%{opacity:1;visibility:visible;transform:translateY(0)}}
-@media(prefers-reduced-motion:reduce){.transition-ace{display:none}.ace-loading .ace-bob{animation:none}}
+.ace-loading .ace-bob{width:100px;height:auto;overflow:visible}
+.ace-loading.transition-ace{position:fixed;z-index:6;pointer-events:none;background:transparent;right:22px;bottom:94px;min-height:0;animation:visit-ace .92s both}
+.transition-ace .ace-bob{width:76px;filter:drop-shadow(0 5px 9px #091a4f33)}
+svg[data-ace]{overflow:visible}
+[data-ace] .ace-eyes,[data-ace] .ace-pose{transform-box:fill-box;transform-origin:center}
+@keyframes visit-ace{0%,100%{opacity:0;visibility:hidden;transform:translateY(10px) scale(.84)}18%,77%{opacity:1;visibility:visible;transform:none}}
+@keyframes ace-nod{50%{transform:translateY(-4px) rotate(-5deg)}}
+@keyframes ace-bounce{25%{transform:translateY(3px) scale(1.05,.94)}55%{transform:translateY(-10px) rotate(6deg)}82%{transform:scale(1.06,.95)}}
+@keyframes ace-charge{30%{transform:translate(-5px,3px) rotate(-9deg)}60%{transform:translate(6px,-6px) rotate(9deg)}}
+@keyframes ace-ponder{50%{transform:translateY(-2px) rotate(9deg)}}
+@keyframes ace-blink{0%,44%,49%,100%{transform:none}46%{transform:scaleY(.09)}}
+@keyframes ace-spark{50%{opacity:.35}}
+@media(prefers-reduced-motion:no-preference){
+ [data-ace] .ace-pose{animation:var(--pose,ace-nod) .76s ease-in-out}
+ [data-ace="joy"]{--pose:ace-bounce}
+ [data-ace="fire"]{--pose:ace-charge}
+ [data-ace="think"]{--pose:ace-ponder}
+ .ace-loading .ace-pose{animation-iteration-count:infinite}
+ [data-ace] .ace-glint{animation:ace-spark 1.4s ease-in-out 3}
+ [data-ace] .ace-eyes{animation:ace-blink 4.5s ease 1}
+}
+@media(prefers-reduced-motion:reduce){.ace-loading.transition-ace{display:none;animation:none}}

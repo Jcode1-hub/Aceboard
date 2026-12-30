@@ -1,4 +1,5 @@
 import {estimateSAT} from "./scoring.js";
+import Ace from "../platform/AceMascot.jsx";
 import React,{useState} from "react";
 import {report,library} from "./diagnostic.js";
 import Working from "./Working.jsx";
@@ -40,7 +41,7 @@ export default function Results({attempt,bank,practice,lesson,go,...actions}){
   const scores=estimateSAT(attempt,subjects);
   const first=weak.find(item=>item.total>item.skipped)||weak[0];
   return <>
-    <div className="kicker">{scores?"Full-length test · AceBoard practice estimate":"Skill practice"}</div>
+    <div className="line"><Ace mood={total.correct/total.total>=.8?"joy":"study"}/><div className="kicker">{scores?"Full-length test · AceBoard practice estimate":"Skill practice"}</div></div>
     {scores?<div className="score-report">
       <div><small>Total score</small><h1>{scores.total} <em>/ 1600</em></h1></div>
       {[["Reading and Writing",scores.rwScore],["Math",scores.mathScore]].map(([label,value])=>{

@@ -64,7 +64,11 @@ for(const exam of ["SAT","JAMB","WAEC","NECO"]){
  assert.equal((await claim({lesson})).xp,10);
  assert.equal((await claim({lesson})).result.xp,0);
  assert.equal((await claim({responses:[[question.id,(question.answer+1)%4]]})).xp,10);
- assert.equal((await claim({responses:[correct]})).xp,14);
+ const retry=await claim({responses:[correct]});
+ assert.equal(retry.xp,14);
+ assert.equal(retry.solved,1);
+ assert.deepEqual(retry.activity[retry.today].questions,{total:1,correct:0});
+ assert.equal(Object.values(retry.hours).reduce((a,b)=>a+b,0),1);
  assert.throws(()=>claim({responses:[correct,correct]}));
  assert.throws(()=>claim({lesson:"fabricated"}));
  assert.throws(()=>claim({responses:[["fake",1]]}));

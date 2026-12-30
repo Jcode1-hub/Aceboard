@@ -22,7 +22,7 @@ export function ScorePanel({session,subjects,total,score,name,first,goal}){
    {amount!=null&&<span className="dial" style={{"--filled":Math.min(100,amount)+"%","--tone":palette[i]}}><span>{amount}%</span></span>}
  </div>)}</div>
  <p>{total.correct} correct · {total.wrong} wrong · {total.skipped} skipped</p>
- {full&&first&&<aside className="score-coach"><Ace/><div><b>Ace · Your first full test</b><p>This is a practice estimate. JAMB scales its own results, so your official score can differ. Start with the subject where you dropped the most marks.</p></div></aside>}
+ {full&&first&&<aside className="score-coach"><Ace mood="study"/><div><b>Ace · Your first full test</b><p>This is a practice estimate. JAMB scales its own results, so your official score can differ. Start with the subject where you dropped the most marks.</p></div></aside>}
  {full&&Number(goal)>0&&<p>Target {goal} · {score>=goal?"Target reached":(goal-score)+" points to go"}</p>}
  <details className="score-method"><summary>How is this calculated?</summary>
  {full?<><p>We divide correct answers by all questions in each subject, multiply by 100 and round to the nearest whole mark. Skips earn zero. JAMB uses its own scoring process.</p>

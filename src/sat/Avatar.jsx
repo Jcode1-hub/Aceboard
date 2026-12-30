@@ -1,4 +1,6 @@
-import React from "react";
+import React,{createContext,useContext} from "react";
+import Ace from "../platform/AceMascot.jsx";
+export const Look=createContext({});
 
 const characters = {
   Fox: ["#fff0d7","#ee743f", "M11 30 10 8 28 18h8L54 8l-1 22Q55 47 32 56 9 47 11 30"],
@@ -10,6 +12,8 @@ const characters = {
 const choices = ["Default","Ace",...Object.keys(characters)];
 
 export function Avatar({id,photo,name}) {
+  const kit=useContext(Look);
+  if(id==="Custom")return <span className="profile-face kit-face" data-bg={kit.bg} data-border={kit.border} data-effect={kit.effect}><Ace styleKit={kit} mood={kit.eyes}/></span>;
   const character = Object.hasOwn(characters,id) && characters[id];
   if (id==="Ace") return <img className="profile-face silver" src="/ace.webp" alt=""/>;
   if (!character) return photo ? <img className="profile-face" src={photo} alt=""/> :
@@ -34,7 +38,7 @@ export function Avatar({id,photo,name}) {
 }
 
 export function AvatarPicker({profile,user,onSelect,children}) {
-  const id=choices.includes(profile.avatar)?profile.avatar:"Default";
+  const id=profile.avatar==="Custom"||choices.includes(profile.avatar)?profile.avatar:"Default";
   const face={name:profile.name?.trim()||user.displayName||"Student",photo:user.photoURL};
   return <>
     <div className="profile-identity">

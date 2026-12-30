@@ -40,7 +40,7 @@ export function Report({session,items,back,begin,name,first,goal}){
 }
 export function History({attempts,lookup,open}){
  const data=attempts.map(s=>({...s,...summarize(s,orderedItems(s,lookup))}));
- return <><h1>Performance <em>analysis</em></h1>
+ return <><h2>Test reports</h2>
  {!!data.length&&<HistoryStats data={data}/>}
  <h3>Result history</h3>
  {!data.length&&<p>Your first submission will show your scores, timing and corrections here.</p>}

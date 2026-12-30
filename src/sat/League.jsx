@@ -1,7 +1,8 @@
 import React,{useState,useEffect,useRef} from "react";
 import {league,skills,advance,tiers,day,date,monday,questions} from "../../functions/league.mjs";
 import Ace from "../platform/AceMascot.jsx";
-import {Avatar} from "./Avatar.jsx";
+import {Avatar,Look} from "./Avatar.jsx";
+import {Flame,Insignia} from "./Collection.jsx";
 import "./league.css";
 
 async function local(uid,data){
@@ -64,17 +65,19 @@ function Level({s}){
  return <div className="ace-level"><div><b>Level {s.level}</b><span>{100-s.xp%100} XP to level {s.level+1}</span></div><progress aria-label="Level progress" max="100" value={s.xp%100}/></div>
 }
 function Banner({s,name,account,user}){
+ const kit=React.useContext(Look);
  return <div className="orbit">
    <svg viewBox="0 0 800 180" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0Q500 240 800 12V0Q590 116 0 0" fill="#7fdbff" opacity=".24"/><path d="M0 160Q300 250 800 0" fill="none" stroke="#d7faff" opacity=".28" strokeWidth="2"/>
    {[ [120,38],[535,120],[706,28],[631,66],[766,140],[400,35]].map(([x,y])=><path key={x} transform={"translate("+x+" "+y+")"} d="M0-9Q0 0 8 0Q0 0 0 9Q0 0-8 0Q0 0 0-9" fill="#adf3ff"/>)}</svg>
-   <div className="identity"><Avatar id={account.avatar} photo={account.picture||user.photoURL} name={name}/><div><b>{name}</b><div>{s.exam} · {s.xp} XP</div></div></div><Level s={s}/><Ace className="orbit-ace"/>
+   <div className="identity"><Avatar id={account.avatar} photo={account.picture||user.photoURL} name={name}/><div><b>{name}</b><Insignia kit={kit}/><div>{s.exam} · {s.xp} XP</div></div></div><Level s={s}/><Ace className="orbit-ace" mood={s.daily?.drills?"joy":"fire"}/>
  </div>
 }
 function Collection({s}){
- return <details className="medals"><summary>Your collection · {s.medals.filter(m=>m[1]).length} / {s.medals.length}</summary>
+ return <details className="medals"><summary>Achievements · {s.medals.filter(m=>m[1]).length} / {s.medals.length}</summary>
  <div>{s.medals.map(([title,earned],i)=><div key={title}><Shield i={i%5} locked={!earned}/><b>{title}</b><small>{earned?"Unlocked":["Finish a drill","3-day streak","Earn 100 XP","Reach a daily goal","Earn a promotion","Try every skill"][i]}</small></div>)}</div></details>
 }
 export function StatusBar({s,name,user,account,go,pushAlert}){
+ const kit=React.useContext(Look);
  const [open,show]=useState(false),[inbox,add]=useState([]),[seen,read]=useState(false);
  const ref=useRef(null);
  useEffect(()=>{if(pushAlert){add(old=>[pushAlert,...old].slice(0,10));read(false)}},[pushAlert]);
@@ -84,7 +87,7 @@ export function StatusBar({s,name,user,account,go,pushAlert}){
    return ()=>{document.removeEventListener("pointerdown",close);document.removeEventListener("keydown",close)};
  },[]);
  return <div className="academy top-score" ref={ref}>
-   <button title="Current study streak" onClick={()=>go("progress-settings")}><svg width="18" height="22" viewBox="0 0 20 24" fill={s.streak?"#fc782c":"#94a1b7"}><path d="M10 0Q12 7 4 10L3 6C-6 29 26 28 18 10L15 14Q16 6 10 0"/><path d="M10 12Q2 20 10 22Q17 20 10 12" fill="#ffdb6b"/></svg>{s.streak}</button>
+   <button title="Current study streak" onClick={()=>go("progress-settings")}><Flame active={!!s.streak} type={kit.flame}/>{s.streak}</button>
    <button onClick={()=>go("progress-settings")}><svg width="16" height="20" viewBox="0 0 18 22" fill="#ffbf21"><path d="M9 1 0 13H7L5 22 18 8H11L14 1Z"/></svg>{s.loading||s.offline?"—":s.xp} XP</button>
    <button onClick={()=>go("leaderboard")} aria-label={tiers[s.tier]+" league"}><Shield i={s.tier} size={24}/></button>
    <button aria-label="Notifications" aria-expanded={open} onClick={()=>{show(!open);read(true)}}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 17Q6 14 6 10a6 6 0 0 1 12 0q0 4 2 7ZM10 20q2 3 4 0"/></svg>{inbox.length>0&&!seen&&<i/>}</button>
@@ -93,25 +96,26 @@ export function StatusBar({s,name,user,account,go,pushAlert}){
  </div>
 }
 export function Leaderboard({s,go}){
+ const kit=React.useContext(Look);
  const last=s.history[0],key="aceboard.recap:"+s.key+":"+last?.week;
  const [seen,read]=useState(()=>{try{return localStorage.getItem(key)}catch{return null}});
  useEffect(()=>{try{read(localStorage.getItem(key))}catch{}},[key]);
  const left=Math.max(0,Math.ceil((Date.parse(s.week)+7*day-Date.now())/3600000));
  const quota=advance[s.tier];
- if(s.offline)return <div className="academy league-page"><Notice s={s}/><section className="league-card"><Ace/><h1>Standings unavailable</h1><button className="play" onClick={()=>go("practice")}>Practise without XP →</button>{!s.preview&&<div><button onClick={()=>go("challenge-ranks")}>Challenge rankings →</button></div>}</section></div>;
+ if(s.offline)return <div className="academy league-page"><Notice s={s}/><section className="league-card"><Ace mood="think"/><h1>Standings unavailable</h1><button className="play" onClick={()=>go("practice")}>Practise without XP →</button>{!s.preview&&<div><button onClick={()=>go("challenge-ranks")}>Challenge rankings →</button></div>}</section></div>;
  return <div className="academy league-page">
  <Notice s={s}/>
- {last&&seen!==key?<section className="league-card"><Ace/><div><Shield size={62} i={last.tier}/></div><h1>#{last.rank} in {tiers[last.tier]} League</h1><p>{last.xp} XP last time · {last.promoted?"Promoted to "+tiers[s.tier]:"Stayed in "+tiers[last.tier]}</p><button className="play" onClick={()=>{read(key);try{localStorage.setItem(key,key)}catch{}}}>Continue to this week →</button></section>:<>
+ {last&&seen!==key?<section className="league-card"><Ace mood={last.promoted?"joy":"wink"}/><div><Shield size={62} i={last.tier}/></div><h1>#{last.rank} in {tiers[last.tier]} League</h1><p>{last.xp} XP last time · {last.promoted?"Promoted to "+tiers[s.tier]:"Stayed in "+tiers[last.tier]}</p><button className="play" onClick={()=>{read(key);try{localStorage.setItem(key,key)}catch{}}}>Continue to this week →</button></section>:<>
  <section className="league-card">
  <div className="shield-row">{tiers.map((t,i)=><div key={t} className={s.tier===i?"current":""}><Shield i={i} size={s.tier===i?56:36} locked={i>s.tier}/>{t}</div>)}</div>
  <h1>{tiers[s.tier]} League</h1><p>{s.exam} · {quota?"Finish in the top "+quota+" to reach "+tiers[s.tier+1]+".":"You’ve reached the highest league."}</p>
  <b className="time-pill">{Math.floor(left/24)}d {left%24}h left</b>
- <Collection s={s}/>
+ <div><button className="play" onClick={()=>go("collection")}>Your collection →</button></div>
  </section>
  <section className="league-card">
- {!s.rows.length?<><Ace/><h2>Earn XP to join this week’s league</h2><p>Finish a lesson, answer a question correctly or do a drill to join up to 19 other {s.exam} students. Your name stays private.</p></>:<>
+ {!s.rows.length?<><Ace mood="fire"/><h2>Earn XP to join this week’s league</h2><p>Finish a lesson, answer a question correctly or do a drill to join up to 19 other {s.exam} students. Your name stays private.</p></>:<>
  <h2>This week · {s.weekly} XP</h2>
- {s.rows.map((m,i)=><div key={m.name} className={"rank-line"+(m.me?" mine":"")}><b>#{i+1}</b><span>{m.name}{m.me?" (you)":""}</span><b>{m.xp} XP</b></div>)}</>}
+ {s.rows.map((m,i)=><div key={m.name} className={"rank-line"+(m.me?" mine":"")}><b>#{i+1}</b><span>{m.name}{m.me&&<> (you) <Insignia kit={kit}/></>}</span><b>{m.xp} XP</b></div>)}</>}
  <button className="play" onClick={()=>go("practice")}>Earn XP →</button>
  <small>Resets Monday at 00:00 UTC. Earlier scores win ties.</small>
  </section>
@@ -151,7 +155,7 @@ export function Drills({s,go,...identity}){
  <button onClick={()=>go("bank")}>Open question bank →</button></>:<section className="league-card round">
  <button disabled={busy} onClick={()=>{set(null);say("")}}>← All drills</button>
  <h2>{round.skill[1]}</h2>
- {r?<><Ace/><h1>{r.correct} / 5 correct</h1><p>{!round.id?"Local practice":r.xp?"+"+r.xp+" XP":r.capped?"Daily XP limit reached":"Already credited"}</p>
+ {r?<><Ace mood={r.correct>=4?"joy":r.correct>=2?"wink":"study"}/><h1>{r.correct} / 5 correct</h1><p>{!round.id?"Local practice":r.xp?"+"+r.xp+" XP":r.capped?"Daily XP limit reached":"Already credited"}</p>
  <button className="play" onClick={()=>go("leaderboard")}>View league →</button>
  {r.items.map(({key,why},i)=><div className="answer-review" key={i}><b>{i+1}. {round.items[i].prompt}</b><p>{key===round.answers[i]?"Correct":"You chose "+round.items[i].options[round.answers[i]]+" · Correct answer"} — {round.items[i].options[key]}</p>{why}</div>)}</>:<>
  <small>Question {round.index+1} of 5</small><h3>{q.prompt}</h3>
@@ -176,5 +180,5 @@ export function AccountSummary({s,progress,...identity}){
 }
 export function Connect({area,go}){
  const duel=area==="duels";
- return <div className="academy league-page"><div className="league-card"><div className="duet"><Ace/>{duel?"VS":"✦"}<Ace/></div><small>Coming soon</small><h1>{duel?"Duels":"Community"}</h1><p>{duel?"Challenge a friend to a head-to-head round on the same questions.":"Find study partners, compare methods and ask about tricky questions."}</p><button className="play" onClick={()=>go(duel?"practice":"leaderboard")}>{duel?"Warm up with drills":"See your league"} →</button></div></div>
+ return <div className="academy league-page"><div className="league-card"><div className="duet"><Ace mood={duel?"fire":"wink"}/>{duel?"VS":"✦"}<Ace mood={duel?"fire":"joy"}/></div><small>Coming soon</small><h1>{duel?"Duels":"Community"}</h1><p>{duel?"Challenge a friend to a head-to-head round on the same questions.":"Find study partners, compare methods and ask about tricky questions."}</p><button className="play" onClick={()=>go(duel?"practice":"leaderboard")}>{duel?"Warm up with drills":"See your league"} →</button></div></div>
 }

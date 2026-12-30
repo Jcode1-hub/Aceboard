@@ -80,7 +80,7 @@ export function Coach({exam, go}) {
     finally {wait(false);write("")}
   }
   return <section className="ace-help">
-    <div className="line"><AceMascot/><b>Ace AI · {exam}</b>
+    <div className="line"><AceMascot mood={busy?"think":messages.length?"study":"wink"}/><b>Ace AI · {exam}</b>
       <button onClick={() => go("cards")}>Flashcards →</button></div>
     {!messages.length && <><h2>Where did you get stuck?</h2><p>Ask about a step or paste a screenshot. Remove personal details before sending to the AI service.</p></>}
     <div aria-live="polite">{messages.map((m,i) => <div key={i}><p className="student-note">{m.question}</p><p>{m.reply}</p></div>)}</div>
@@ -99,7 +99,7 @@ export function AceButton({exam,go}) {
   const dialog = useRef(null);
   const [mounted,show] = useState(false);
   return <div className="public-site study ace-float">
-    <button className="ace-launch" aria-label="Ask Ace AI" onClick={()=>{show(true);dialog.current.showModal()}}><AceMascot/></button>
+    <button className="ace-launch" aria-label="Ask Ace AI" onClick={()=>{show(true);dialog.current.showModal()}}><AceMascot mood="wink"/></button>
     <dialog aria-label="Ace AI" ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
       <div className="study-inner"><button className="ace-close" aria-label="Close Ace AI" onClick={()=>dialog.current.close()}>×</button>
       {mounted && <Coach exam={exam} go={id=>{dialog.current.close();go(id)}}/>}</div>

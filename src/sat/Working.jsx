@@ -16,11 +16,11 @@ function workStore(key, value) {
     };
   });
 }
-export default function Working({page,exam="SAT",diagram=null}) {
+export default function Working({page,exam="SAT",diagram=null,allowPhoto=true}) {
   const canvas=useRef(null),pointer=useRef(null);
   const [tool,setTool]=useState("Pen"),[error,setError]=useState(false),[ready,setReady]=useState(false);
   const [photo,setPhoto]=useState(null);
-  const paper=["WAEC","NECO","IELTS"].includes(exam);
+  const paper=allowPhoto&&["WAEC","NECO","IELTS"].includes(exam);
   useEffect(()=>{
     let active=true;
     const c=canvas.current;

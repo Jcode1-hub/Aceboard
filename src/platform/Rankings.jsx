@@ -1,3 +1,4 @@
+import Ace from "./AceMascot.jsx";
 import React, {useEffect, useState} from "react";
 import { selectedExamSubjects } from "./personalization.js";
 import { EXAM_LIST } from "../exams/registry.js";
@@ -31,7 +32,7 @@ export default function Rankings({ exam, profile, getLeaderboard, go }) {
       <button className="solid" onClick={()=>go("challenges")}>View challenges →</button>
     </div>
     <p>Each submitted challenge adds its percentage score to your points. A faster best attempt breaks a points tie.</p>
-    {state.loading ? <p role="status">Loading standings…</p> :
+    {state.loading ? <p role="status"><Ace mood="fire"/> Loading standings…</p> :
       state.error ? <p role="alert">Couldn’t load standings. Check your connection and refresh.</p> :
       !state.entries.length ? <p role="status">No scores in this group yet. Finish a scheduled challenge to join the board.</p> :
       <table className="study-ranks">

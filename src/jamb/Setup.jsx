@@ -21,9 +21,9 @@ function Guide({uid}){
  const key="aceboard:jamb:tips:1:"+uid;
  const [step,set]=useState(()=>{try{return localStorage.getItem(key)?-1:0}catch{return 0}});
  function close(){try{localStorage.setItem(key,"done")}catch{}set(-1)}
- if(step<0)return <button className="hint-link" onClick={()=>set(0)}><AceMascot/> Show Ace’s tips</button>;
+ if(step<0)return <button className="hint-link" onClick={()=>set(0)}><AceMascot mood="wink"/> Show Ace’s tips</button>;
  return <aside className="ace-tip">
-   <AceMascot/><div key={step} aria-live="polite"><b>Ace’s tips · {step+1} of 3</b><p>{tips[step]}</p>
+   <AceMascot key={step} mood={["study","think","fire"][step]}/><div key={step} aria-live="polite"><b>Ace’s tips · {step+1} of 3</b><p>{tips[step]}</p>
    <div>{step<2&&<button onClick={close}>Skip</button>}
    <button onClick={()=>step===2?close():set(step+1)}>{step===2?"Got it":"Next tip →"}</button></div></div>
  </aside>

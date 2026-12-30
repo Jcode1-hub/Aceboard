@@ -2519,6 +2519,10 @@ export default function AceBoard() {
   const handleStart = (exam = null, subject = null, topic = null) => {
     const chosenExam = exam || profile?.exams?.[0] || null;
     if (!chosenExam || !profile?.exams?.includes(chosenExam)) { setTab("home"); setScreen("home"); return; }
+    if(["WAEC","NECO"].includes(chosenExam)){
+      if(profile.activeExam!==chosenExam)handleProfilePatch({activeExam:chosenExam});
+      setTab("full");setScreen("home");return;
+    }
     setDefaultExam(chosenExam);
     setDefaultSubject(subject);
     setDefaultTopic(topic);
@@ -2770,7 +2774,7 @@ export default function AceBoard() {
     <Workspace key={user.uid} user={user} account={account} exam={profile.activeExam}
       leagueRequest={leagueRequest} pushAlert={pushAlert} securityOpen={accountInitialScreen!=="main"}
       readPdf={readCardPdf} savedPlans={<SavedPlans exam={profile.activeExam}/>}
-      prep={{stats:subjectStats,progress:learningProgress,eligible:getPracticeEligibleQuestions(QUESTIONS,publishedContent),start:handleStart,
+      prep={{stats:subjectStats,dailyActivity,progress:learningProgress,eligible:getPracticeEligibleQuestions(QUESTIONS,publishedContent),start:handleStart,
         openLesson:lesson=>{
           const old=learningProgress[lesson.id] || {};
           handleSaveLearningProgress(lesson.id,{...old,startedAt:old.startedAt||Date.now()});

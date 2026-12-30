@@ -31,7 +31,8 @@ html[data-appearance="dark"] .public-site {
 .public-site :is(h1,h2,h3) { font-family: var(--display); letter-spacing: -.042em; line-height: 1.06; font-weight: 600 }
 .public-site h2 { font-size: clamp(44px,4.25vw,72px) }
 .public-site h3 { font-size: clamp(22px,1.7vw,28px); letter-spacing: -.035em; line-height: 1.22 }
-.public-site em { font: italic 400 1.16em/.94 'Instrument Serif',serif; letter-spacing: -.035em; color: var(--accent) }
+.public-site em { font: inherit; color: var(--accent) }
+.public-site :is(h1,h2,h3,h4) em {font:inherit!important;letter-spacing:inherit}
 .public-site p { color: var(--muted); line-height: 1.58 }
 .public-site :is(button,input,textarea,select) { font: inherit; letter-spacing: inherit; color: inherit }
 .public-site :is(button,summary,select) { cursor: pointer }
@@ -77,7 +78,7 @@ html[data-appearance="dark"] .public-site {
 /* Hero */
 .site-hero { display: grid; grid-template-columns: 51% 46%; justify-content: space-between; align-items: center; padding-block: clamp(38px,3vw,56px) clamp(50px,4vw,72px) }
 .site-hero h1 { font-size: clamp(52px,5.45vw,81px); font-weight: 630; letter-spacing: -.049em; line-height: 1.06 }
-.site-hero em { font-size: 1.19em; letter-spacing: -.026em }
+.site-hero em { font-style:normal }
 .site-hero p { font-size: clamp(18px,1.42vw,22px); line-height: 1.48; max-width: 23em; margin: 28px 0 34px }
 .hero-links { display: flex; gap: 30px }
 .ace-art { position: relative; aspect-ratio: 1100/1038; isolation: isolate }

@@ -53,7 +53,7 @@ export default function WorkspaceTour({exam, links, Glyph, finish}) {
     <progress max={pages.length} value={step+1} aria-label="Tour progress"/>
     <div aria-live="polite" aria-atomic="true">
       <div className="tour-step" key={step}>
-        <AceMascot/>
+        <AceMascot mood={step===pages.length-1?"joy":["wink","study","think","fire"][step%4]}/>
         <h2 ref={heading} tabIndex={-1} id="tour-title">{title}</h2>
         <p>{description}</p>
         {items.map(id=><button key={id} className="tour-link" onClick={()=>finish(id)}>
