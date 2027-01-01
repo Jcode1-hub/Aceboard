@@ -63,6 +63,22 @@ export const RIGHTS_STATUSES = Object.freeze([
  */
 export const CONTENT_SOURCES = [
   {
+    sourceId: "jamb-2016-2026-c1f0e561",
+    organization: "AceBoard",
+    exam: "JAMB",
+    sourceName: "JAMB practice collection, 2016–2026",
+    sourceType: "imported-with-permission",
+    sourceUrl: null,
+    jurisdiction: "Nigeria",
+    accessType: "permissioned",
+    rightsStatus: "verified",
+    permissionEvidence: "Owner confirmed republication permission on 2027-01-01 for the JAMB question and diagram collection, snapshot c1f0e5615802cafc3f87a29d969251fcfc9cf8394f46f945ac66c5042c1c8f12.",
+    providesPracticeMaterial: true,
+    notes: "This permission covers only this snapshot. Each item credits its source. It does not change the rights of upstream catalogues.",
+    lastVerifiedAt: "2027-01-01",
+    status: "active",
+  },
+  {
     sourceId: "college-board-sat-practice",
     organization: "College Board",
     exam: "SAT",

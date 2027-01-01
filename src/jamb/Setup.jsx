@@ -86,7 +86,7 @@ export default function Setup({years:allYears,preferred,uid,start,resume,preview
  const [filter,setFilter]=useState(""),[picks,choose]=useState({}),[year,open]=useState(null);
  const [checkedOnly,setCheckedOnly]=useState(false);
  const reviewed=React.useMemo(()=>{
-   if(!preview)return null;
+   if(![...allYears.values()].some(group=>[...group.values()].some(items=>items.some(q=>q.answerStatus==="single-source"))))return null;
    const years=new Map();
    for(const [y,subjects] of allYears){
      const kept=new Map();
@@ -97,7 +97,7 @@ export default function Setup({years:allYears,preferred,uid,start,resume,preview
      if(kept.size)years.set(y,kept);
    }
    return years.size?years:null;
- },[allYears,preview]);
+ },[allYears]);
  const years=checkedOnly&&reviewed?reviewed:allYears;
  const list=[...years.keys()],selected=y=>picks[y]??(preferred.length===4?preferred.filter(s=>years.get(y).has(s)):[]);
  function page(y){open(y);window.scrollTo(0,0)}
@@ -110,7 +110,7 @@ export default function Setup({years:allYears,preferred,uid,start,resume,preview
  {reviewed&&!resume&&<div className="toggles"><label>
    <input type="checkbox" checked={checkedOnly} onChange={e=>{setCheckedOnly(e.target.checked);choose({});setFilter("")}}/>
    Exclude single-source answers
- </label>{checkedOnly&&<small role="status">Includes matched, worked, corrected and adapted questions.</small>}</div>}
+ </label><small role="status">{checkedOnly?"Includes matched, worked, corrected and adapted questions.":"Some answer keys come from one source. Treat these practice scores as provisional."}</small></div>}
  <div className="year-filter"><p>{resume?"Finish your saved session to start another.":list.length?"Choose a reading exercise or up to four subjects from a past year.":"Practise the reading text while full papers are being prepared."}</p>
  {!!list.length&&<select aria-label="Filter by year" value={filter} onChange={e=>setFilter(e.target.value)}><option value="">All years</option><option value="2027">2027 · Reading</option>{list.map(y=><option key={y}>{y}</option>)}</select>}</div>
  {(!filter||filter==="2027")&&<article className="year-card reading-choice">

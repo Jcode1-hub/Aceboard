@@ -23,7 +23,7 @@ function Feedback({q,answer,preview,messages}){
  return <div className="study-feedback" role="status">
    <AceMascot mood={answer===q.answer?"joy":"think"}/><div><b>{answer===q.answer?"Correct!":"Incorrect · The answer is "+"ABCD"[q.answer]}</b>
    {messages&&<small>{answer===q.answer?"Nice work. Can you explain why?":"Try ruling out each other option before moving on."}</small>}
-   {q.explanation?<details><summary>Show explanation</summary><p><Text value={q.explanation}/></p></details>:
+   {q.explanation&&!q.keyOnly?<details><summary>Show explanation</summary><p><Text value={q.explanation}/></p></details>:
      preview?<small>No written explanation for this question yet.</small>:
      <><button disabled={busy} onClick={ask}>{busy?"Asking Ace…":"Ask Ace AI to explain"}</button>{message&&<p>{message}</p>}</>}
    </div>
@@ -200,6 +200,7 @@ export default function Room({preferences={},failed,session,items,save,finish,ex
  {q.instruction&&<p className="instruction"><Text value={q.instruction}/></p>}
  {panel!=="work"&&<Diagram key={"diagram-"+q.id} question={q}/>}
  {q.adapted&&<small>Adapted practice question</small>}
+ {q.provenance?.attribution&&<small>{q.provenance.attribution}{q.answerStatus==="single-source"?" · Single-source answer key":""}</small>}
  {q.model&&<small>{q.topic} · AceBoard model question</small>}
  <div className="stem"><Text value={q.question}/></div>
  <div className="options">{q.options.map((o,i)=><button key={i} aria-disabled={study&&session.answers[index]!=null} className={study&&session.answers[index]!=null?(q.answer===i?"right":session.answers[index]===i?"wrong":""):""} aria-pressed={session.answers[index]===i} onClick={()=>answer(i)}><b>{"ABCD"[i]}</b><span><Text value={o}/></span></button>)}</div>

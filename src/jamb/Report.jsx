@@ -34,6 +34,7 @@ export function Report({session,items,back,begin,name,first,goal}){
  {shown.filter(q=>filter==="All"||filter==="Missed"&&!q.correct||filter==="Skipped"&&q.chosen==null||filter==="Flagged"&&q.flag).map(r=>
  <details key={r.id}><summary>{short(r.subject)} · {r.index-items.findIndex(x=>x.subject===r.subject)+1}　{r.correct?"Correct":r.chosen==null?"Skipped":"Incorrect"} · {r.seconds}s</summary>
  {r.passage&&<p><Text value={r.passage}/></p>}<small><Text value={r.instruction}/></small><Diagram question={r}/><p><Text value={r.question}/></p>
+ {r.provenance?.attribution&&<small>{r.provenance.attribution}{r.answerStatus==="single-source"?" · Single-source answer key":""}</small>}
  {r.options.map((o,i)=><div key={i} style={{color:i===r.answer?"var(--jade)":"inherit"}}>{"ABCD"[i]}. <Text value={o}/> {i===r.chosen&&" · Your answer"} {i===r.answer&&" ✓"}</div>)}
  {r.explanation&&<p><Text value={r.explanation}/></p>}</details>)}</>}
  </div>
