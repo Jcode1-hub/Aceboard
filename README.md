@@ -63,4 +63,4 @@ The build writes the web client to `dist/`. Preview serves that build locally. T
 
 ## Project credits
 
-Judah Kayode designed the study workflows, developed and tested the app, and used Claude and Codex for coding and debugging assistance. Brendan, AceBoard’s co-founder, focuses on outreach.
+Judah Kayode designed the study workflows, developed and tested the app, and used Claude and Codex for coding and debugging assistance. 
