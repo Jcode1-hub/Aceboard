@@ -18,7 +18,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {firebaseApp,auth,db} from "./firebaseClient.js";
 import {pctToScaledScore} from "./sat/scoring.js";
 import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
-import { doc, getDoc, setDoc, collection, query, orderBy, limit, getDocs, addDoc, serverTimestamp, deleteDoc, arrayUnion, arrayRemove } from "firebase/firestore";
+import { doc, getDoc, getDocFromServer, runTransaction, setDoc, collection, query, orderBy, limit, getDocs, addDoc, serverTimestamp, deleteDoc, arrayUnion, arrayRemove } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
 import * as pdfjsLib from "pdfjs-dist/build/pdf";
 import { SatTestRunner, PracticeTestSelect } from './BluebookQuizScreen';
@@ -2276,6 +2276,7 @@ function AboutScreen({ user, onSignOut, profile, onExams, onTour, initialScreen 
 function SignInScreen() {
   useLanguage();
   const [mode, setMode] = useState("signin"); // "signin" | "signup"
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -2294,6 +2295,7 @@ function SignInScreen() {
 
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
+    setShowPassword(false);
     // Password managers can fill the DOM without firing React change events.
     const fields = new FormData(e.currentTarget);
     const email = fields.get("username").trim();
@@ -2343,10 +2345,22 @@ function SignInScreen() {
           <label htmlFor="account-email">{translate("Email","E-mail","Correo")}
             <input id="account-email" name="username" type="email" autoComplete="username" autoCapitalize="none" spellCheck={false} required/>
           </label>
-          <label htmlFor="account-password">{translate("Password","Mot de passe","Contraseña")}
-            <input key={mode} id="account-password" name="password" type="password" autoComplete={signup ? "new-password":"current-password"} required minLength={6}
-              placeholder={signup ? "At least 6 characters" : ""}/>
-          </label>
+          <div className="password-field">
+            <label htmlFor="account-password">{translate("Password","Mot de passe","Contraseña")}</label>
+            <div className="password-control">
+              <input key={mode} id="account-password" name="password" type={showPassword ? "text" : "password"} autoComplete={signup ? "new-password":"current-password"} required minLength={6}
+                autoCapitalize="none" spellCheck={false} placeholder={signup ? "At least 6 characters" : ""}/>
+              <button type="button" aria-controls="account-password" disabled={loading}
+                aria-label={showPassword ? translate("Hide password","Masquer le mot de passe","Ocultar contraseña") : translate("Show password","Afficher le mot de passe","Mostrar contraseña")}
+                onClick={() => setShowPassword(visible => !visible)}>
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                  {showPassword && <path d="M3 3l18 18"/>}
+                </svg>
+              </button>
+            </div>
+          </div>
           {error && <div role="alert">{error}</div>}
           <button className="site-pill" disabled={loading} type="submit">
             {loading ? translate("Please wait…","Patiente…","Espera…") : signup ? translate("Create account","Créer un compte","Crear cuenta") : translate("Sign in","Connexion","Entrar")} <SiteIcon name="right"/>
@@ -2354,6 +2368,7 @@ function SignInScreen() {
         </form>
         <p>{signup ? translate("Already registered?","Déjà inscrit ?","¿Ya tienes cuenta?") : translate("New to AceBoard?","Nouveau sur AceBoard ?","¿Nuevo en AceBoard?")} <button disabled={loading} onClick={()=>{
           setMode(signup ? "signin" : "signup");
+          setShowPassword(false);
           setError(null);
         }}>{signup ? translate("Sign in","Connexion","Entrar") : translate("Create account","Créer un compte","Crear cuenta")}</button></p>
       </div>
@@ -2459,7 +2474,11 @@ export default function AceBoard() {
       setSelectedLessonId(null);
       if (firebaseUser) {
         try {
-          const snap = await getDoc(doc(db, "users", firebaseUser.uid));
+          const ref = doc(db, "users", firebaseUser.uid);
+          let snap = await getDoc(ref);
+          if (snap.metadata.fromCache && !snap.data()?.profile) {
+            snap = await getDocFromServer(ref);
+          }
           if (version !== request) return;
           const data = snap.data() || {};
           const fromSetup = new URLSearchParams(location.search).has("setup");
@@ -2501,7 +2520,20 @@ export default function AceBoard() {
         setDoc(ref, { profile: storedProfile, bookmarks, stats, dailyActivity, subjectStats, missedQuestions, satActiveTest, satCompletedTests, learningProgress, satOfficialResults, email: user.email, name: user.displayName }, { merge: true }).catch(err => console.error("Save failed:", err));
   }, [user, storedProfile, bookmarks, stats, dailyActivity, subjectStats, missedQuestions, satActiveTest, satCompletedTests, learningProgress, satOfficialResults]);
 
-  const handleOnboardingComplete = (data) => {
+  const handleOnboardingComplete = async (data) => {
+    const ref = doc(db, "users", user.uid);
+    // Another tab may have finished setup while this form was open.
+    const created = await runTransaction(db, async transaction => {
+      const saved = await transaction.get(ref);
+      if (saved.data()?.profile) return false;
+      transaction.set(ref, {profile: data}, {merge:true});
+      return true;
+    });
+    if (auth.currentUser?.uid !== user.uid) return;
+    if (!created) {
+      location.reload();
+      return;
+    }
     setProfile(data);
     setTab("home");
     clearGuestSetup();
@@ -2636,7 +2668,7 @@ export default function AceBoard() {
   if (!user) return <SignInScreen />;
 
   if (!storedProfile) return (
-    <GuestSetup key={user.uid} onComplete={handleOnboardingComplete} onSignOut={handleSignOut} />
+    <GuestSetup key={user.uid} accountEmail={user.email} onComplete={handleOnboardingComplete} onSignOut={handleSignOut} />
   );
 
   // If in quiz flow, render quiz screens ignoring tabs

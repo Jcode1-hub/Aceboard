@@ -1,5 +1,6 @@
 import React,{useState,useRef,useEffect,useContext} from "react";
 import {Avatar,Look} from "./Avatar.jsx";
+import {outfitPatch} from "../platform/aceLook.js";
 import "./collection.css";
 
 const tabs={color:["Blue","Mint","Peach","Rose","Violet"],skin:["Classic","Comet","Pilot","Ninja","Royal"],eyes:["smile","wink","fire","joy","think"],glasses:["None","Round","Square","Shades","Goggles"],hat:["Cap","None","Headphones","Crown","Halo","Beanie"],bg:["Night","Ocean","Orchid","Forest","Ember","Cloud"],border:["None","Silver","Gold","Platinum","Diamond","Champion"]};
@@ -45,7 +46,7 @@ function Editor({initial,catalog,close,commit,status,busy}){
     return <button key={v} disabled={n<target} title={hint} aria-pressed={(look[tab]||tabs[tab][0])===v} onClick={()=>change({...look,[tab]:v})}>
       <Face look={{...look,[tab]:v}}/><span>{faces[v]||v}{n<target?" · Locked":""}</span></button>
    })}</div>
-   <footer>{status||(["border","skin"].includes(tab)?"Unlock more in your collection.":"")}<button className="solid" disabled={busy} onClick={()=>commit(look,true)}>Save avatar</button></footer>
+   <footer>{status||"This look applies across all exams."}<button className="solid" disabled={busy} onClick={()=>commit({...look,color:look.color||"Blue",glasses:look.glasses||"None",eyes:look.eyes||"smile"},true)}>Save avatar</button></footer>
  </dialog>
 }
 export default function Collection({s,account,name,save,go,autoOpen}){
@@ -56,8 +57,8 @@ export default function Collection({s,account,name,save,go,autoOpen}){
    if(busy)return;
    wait(true);say("");
    try{
-     await save({looks:{...account.looks,[s.exam]:selection},...(custom?{avatar:"Custom"}:{})});
-     edit(false);say("Saved.");
+     await save(outfitPatch(account,s.exam,selection,custom));
+     edit(false);say(custom?"Ace updated across all exams.":"Saved.");
    }catch{say("Couldn’t save. Check your connection and try again.")}
    finally{wait(false)}
  }
@@ -68,11 +69,11 @@ export default function Collection({s,account,name,save,go,autoOpen}){
     <strong>{name}</strong> <Insignia kit={kit}/></div>
     <button disabled={s.offline||s.loading} onClick={()=>{say("");edit(true)}}>Customize avatar</button>
    </header>
-   <p role="status">{s.offline?"Reconnect to check your unlocks.":s.loading?"Loading rewards…":status||"Your rewards and equipment follow this exam. You can wear one of each type."}</p>
+   <p role="status">{s.offline?"Reconnect to check your unlocks.":s.loading?"Loading rewards…":status||"Ace wears your look across all exams. Titles, badges and streaks belong to each exam."}</p>
    {editing&&!s.loading&&!s.offline&&<Editor {...{catalog,commit,status,busy}} initial={kit} close={()=>edit(false)}/>}
    {Object.entries(catalog).map(([key,items])=><section key={key}><h2>{titles[key]}</h2>
    <div className="prizes">{Object.entries(items).map(([value,[n,target,hint]],i)=>{
-     const equipped=kit[key]===value,locked=n<target;
+     const equipped=kit[key]===value,locked=!equipped&&n<target;
      const label=equipped?"Equipped":locked?"Locked":"Equip";
      const look={...kit,[key]:value};
      return <button key={value} disabled={locked||busy||s.loading||s.offline} aria-pressed={equipped} onClick={()=>commit({...kit,[key]:equipped?"":value},["skin","border","effect"].includes(key))}>

@@ -81,13 +81,13 @@ export function StudyHome({s,exam,name,account,plan,prep,focus,current,open,sess
  const learn=l=>prep?.openLesson?prep.openLesson(l):go("learn");
  const start=()=>sat?session?resume():focus?open(focus.lesson):go(current?"bank":"full"):next?learn(next):go("practice");
  return <section className="journey">
-   <div className="journey-intro"><button className="hello-ace" aria-label="Make Ace smile" onClick={()=>smile(true)}><Ace key={String(happy)} mood={happy?"joy":"smile"}/></button>
+   <div className="journey-intro"><button className="hello-ace" aria-label="Make Ace smile" onClick={()=>smile(true)}><Ace reacting={happy} key={String(happy)} mood={happy?"joy":"smile"}/></button>
    <div><h1>Hi, {name.split(" ")[0]}!</h1><p>{happy?"Ace is cheering for you!":session?"Pick up where you left off.":exam+" · "+(s.streak?s.streak+" day streak":"Start a streak today")}</p></div>
    <button onClick={()=>go("settings")}>{[plan.target&&"Target "+plan.target,plan.date].filter(Boolean).join(" · ")||"Set your goal"} ↗</button></div>
    <div className="journey-grid">
     <div className="journey-main"><article className="launch">
       <svg viewBox="0 0 480 300" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 300 Q78 228 175 265 T371 208 Q448 141 351 115 C266 105 312 210 412 104 L515 -7" fill="none" stroke="#a9daff" strokeOpacity=".55" strokeDasharray="6 7" strokeWidth="2"/><path d="M410 70l4 12 12 4-12 4-4 12-4-12-12-4 12-4ZM290 38l3 8 8 3-8 3-3 8-3-8-8-3 8-3ZM324 215l3 10 10 3-10 3-3 10-3-10-10-3 10-3Z" fill="#ffda64"/></svg>
-      <button className="journey-ace" aria-label="Cheer with Ace" onClick={()=>smile(true)}><Ace mood={happy||complete===3?"joy":session?"fire":focus?"study":sat?"wink":"study"}/></button>
+      <button className="journey-ace" aria-label="Cheer with Ace" onClick={()=>smile(true)}><Ace reacting={happy} mood={happy||complete===3?"joy":session?"fire":focus?"study":sat?"wink":"study"}/></button>
       <small>{sat?session?"In progress":focus?"From your results":"SAT · Practice beta":next?next.subject:"Revision"}</small>
       <h2>{sat?active:next?.topic||"Keep your streak going"}</h2>
       <p>{sat?session?"Your answers are saved. Pick up where you left off.":focus?focus.correct+" of "+focus.total+" correct. Review the method, then try it again.":current?"Revisit a question or pick another skill.":"98 questions across four timed modules. Discover what to study next.":next?.title||"Take a five-question drill and review your answers."}</p>

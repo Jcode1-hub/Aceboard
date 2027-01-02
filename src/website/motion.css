@@ -88,7 +88,7 @@
   .site-home .ace-stop::before { content:""; display:block; width:100%; aspect-ratio:1100/1038; background:url("/ace.webp") center/contain no-repeat; pointer-events:none }
   .site-home .ace-stop.ace-arrived::before { animation:ace-arrive .62s ease-out backwards }
   @keyframes ace-arrive { from { opacity:.35; transform:perspective(410px) rotateY(-65deg) rotate(-12deg) scale(.8) } }
-  @media (min-width:761px) and (hover:hover) and (pointer:fine) and (not (any-pointer:coarse)) {
+  @media (min-width:761px) and (hover:hover) and (pointer:fine) {
     .site-home .ace-origin { padding-left:100px; min-height:84px }
     .site-home .ace-art { position:fixed; left:0; top:0; z-index:1; pointer-events:none; transform-origin:center; will-change:transform }
     .site-home .ace-stop::before { display:none }

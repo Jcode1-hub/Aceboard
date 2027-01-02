@@ -24,7 +24,11 @@
 .study.public-site .kit-modal .solid{padding:11px 18px;color:var(--paper)}
 .study.public-site .kit-options button{width:84px;display:grid;justify-items:center;gap:9px;border-radius:15px;padding:10px 3px;font-size:11px}
 .study.public-site .kit-modal button[aria-pressed=true],.study .collection button[aria-pressed=true]{outline:2px solid var(--accent);background:var(--tint)}
-.kit-options .kit-face,.prize-art .kit-face{width:59px;height:59px}
+.study .kit-options .kit-face,.study .prize-art .kit-face{width:62px;height:62px}
+.study .profile-face.kit-face{display:inline-grid}
+.study .kit-modal .kit-preview .kit-face{width:124px;height:124px}
+.study.public-site .kit-modal button:disabled,.study.public-site .collection .prizes button:disabled{opacity:1}
+.study .kit-options button:disabled .kit-face{opacity:.77}
 .study .prizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(156px,45%),1fr));gap:14px}
 .study.public-site .collection .prizes button{display:flex;flex-direction:column;align-items:stretch;padding:14px;text-align:left;border-radius:17px;background:var(--soft);gap:8px}
 .study .prize-art{display:grid;place-items:center;height:82px;background:var(--paper);border-radius:12px;font-size:14px;color:var(--accent)}

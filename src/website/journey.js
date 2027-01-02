@@ -3,7 +3,7 @@
 export function followJourney(stage) {
   const site = stage.closest(".public-site");
   const anchors = [...site.querySelectorAll(".ace-origin,.ace-stop")];
-  const travel = matchMedia("(prefers-reduced-motion: no-preference) and (min-width:761px) and (hover:hover) and (pointer:fine) and (not (any-pointer:coarse))");
+  const travel = matchMedia("(prefers-reduced-motion: no-preference) and (min-width:761px) and (hover:hover) and (pointer:fine)");
   let frame, points, width, lastTurn;
   const clamp = value => Math.min(1, Math.max(0,value));
   function measure() {
@@ -13,28 +13,36 @@ export function followJourney(stage) {
       const rect = anchor.getBoundingClientRect();
       const y = rect.top + scrollY + rect.height/2;
       const top = anchor.closest("section").getBoundingClientRect().top + scrollY;
-      const at = index === 0 ? 0 : Math.min(maxY,Math.max(1,top));
+      const at = index === 0 ? 0 : Math.min(maxY,Math.max(1,top - 96));
       return index === 0 ? {at,y,x:rect.left+width/2,size:width} : { at, y, x:rect.left+rect.width/2, size:rect.width };
     });
+    if (points.length < 2) {
+      stage.removeAttribute("style");
+      return;
+    }
     stage.style.width = width+"px";
     update();
   }
   function update() {
     frame = 0;
+    if (points.length < 2) return;
     const offset = Math.max(0,scrollY);
     let i=0;
     while (i < points.length-2 && offset >= points[i+1].at) i++;
     const a=points[i], b=points[i+1];
     // Leave enough time to read the section while the Ace rests in its slot.
     const span = Math.max(1,b.at-a.at);
-    const duration = Math.min(span*.83,innerHeight*.84);
+    const duration = span * .88;
     const fraction = clamp(1-(b.at-offset)/duration);
     const t = fraction*fraction*(3-2*fraction);
     const mix = field => a[field]+(b[field]-a[field])*t;
     const transit = Math.sin(t*Math.PI);
-    const x = mix("x");
-    const y = (1-t)*Math.max(a.y-offset,-a.size*.65) + t*(b.y-offset);
-    const scale = mix("size")/width*(1-.14*transit);
+    // Use the margin for long stretches between slots so the Ace clears the content.
+    const dock = innerWidth - Math.min(42,innerWidth*.032);
+    const detour = clamp((span-innerHeight)/240) * clamp((180-(a.y-offset))/165) * clamp((b.y-offset-innerHeight*.52)/220);
+    const x = mix("x")*(1-detour) + dock*detour;
+    const y = (1-t)*Math.max(a.y-offset,108) + t*Math.min(b.y-offset,innerHeight*.84 + b.size*t);
+    const scale = .64*detour + (1-detour)*mix("size")/width*(1-.14*transit);
     const turn = i+t;
     stage.style.transform = "translate3d("+x+"px,"+y+"px,0) translate(-50%,-50%) scale("+scale+")";
     stage.style.setProperty("--roll", ((i%2 ? -1 : 1)*transit*54)+"deg");

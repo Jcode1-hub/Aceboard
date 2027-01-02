@@ -1,6 +1,7 @@
-import React,{createContext,useContext} from "react";
+import React,{useContext} from "react";
+import {Look} from "../platform/aceLook.js";
 import Ace from "../platform/AceMascot.jsx";
-export const Look=createContext({});
+export {Look};
 
 const characters = {
   Fox: ["#fff0d7","#ee743f", "M11 30 10 8 28 18h8L54 8l-1 22Q55 47 32 56 9 47 11 30"],
@@ -15,7 +16,7 @@ export function Avatar({id,photo,name}) {
   const kit=useContext(Look);
   if(id==="Custom")return <span className="profile-face kit-face" data-bg={kit.bg} data-border={kit.border} data-effect={kit.effect}><Ace styleKit={kit} mood={kit.eyes}/></span>;
   const character = Object.hasOwn(characters,id) && characters[id];
-  if (id==="Ace") return <img className="profile-face silver" src="/ace.webp" alt=""/>;
+  if (id==="Ace") return <span className="profile-face kit-face"><Ace styleKit={{}}/></span>;
   if (!character) return photo ? <img className="profile-face" src={photo} alt=""/> :
     <span className="profile-face initial" aria-hidden="true">{name.slice(0,1).toUpperCase()}</span>;
   const [sky,coat,shape] = character;

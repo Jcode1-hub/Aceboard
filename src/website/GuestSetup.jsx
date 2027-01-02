@@ -43,7 +43,7 @@ function Score({ exam, value, onChange, previous }) {
   </div>;
 }
 
-export default function GuestSetup({ initialExam, onComplete, onSignOut }) {
+export default function GuestSetup({ initialExam, onComplete, onSignOut, accountEmail }) {
   useLanguage();
   const [selection,setSelection] = useState(()=> {
     const saved = onComplete ? null : readGuestSetup();
@@ -57,6 +57,7 @@ export default function GuestSetup({ initialExam, onComplete, onSignOut }) {
   });
   const [step,go] = useState("name");
   const [error,setError] = useState(false);
+  const [saving,setSaving] = useState(false);
   const heading = useRef(null);
   const { active, name, exams } = selection;
   const { stage, previous, subjects = [], date, target, collegeId } = answers[active] || {};
@@ -72,13 +73,18 @@ export default function GuestSetup({ initialExam, onComplete, onSignOut }) {
     setError(false);
   },[step]);
 
-  function next(event) {
+  async function next(event) {
     event.preventDefault();
-    if (!completeStep(step,state)) return;
+    if (saving || !completeStep(step,state)) return;
     if (step !== "start") return go(steps[index+1]);
     if (onComplete) {
       const profile = guestProfile(state);
-      if (profile) onComplete(profile);
+      if (!profile) return;
+      setSaving(true);
+      setError(false);
+      try { await onComplete(profile); }
+      catch { setError(true); }
+      finally { setSaving(false); }
       return;
     }
     if (!saveGuestSetup(state)) return setError(true);
@@ -101,7 +107,7 @@ export default function GuestSetup({ initialExam, onComplete, onSignOut }) {
     <Navigation signingIn={!!onComplete||step==="start"}/>
     <main className="setup-main">
       <div className="setup-track">
-        {index>0 ? <button onClick={()=>go(steps[index-1])}>← {t("Back","Retour","Atrás")}</button> : onSignOut ? <button type="button" onClick={onSignOut}>{t("Sign out","Déconnexion","Salir")}</button> : <a href="/">← {t("Home","Accueil","Inicio")}</a>}
+        {index>0 ? <button disabled={saving} onClick={()=>go(steps[index-1])}>← {t("Back","Retour","Atrás")}</button> : onSignOut ? <button type="button" onClick={onSignOut}>{t("Switch account","Changer de compte","Cambiar cuenta")}</button> : <a href="/">← {t("Home","Accueil","Inicio")}</a>}
         <progress aria-label="Setup" value={index+1} max={steps.length}/>
         <span>{index+1} / {steps.length}</span>
       </div>
@@ -109,6 +115,11 @@ export default function GuestSetup({ initialExam, onComplete, onSignOut }) {
       <form key={step} onSubmit={next} className={"setup-body setup-"+step}>
         {step==="start"?<span className="site-kicker">{t("Welcome to AceBoard","Bienvenue sur AceBoard","Te damos la bienvenida a AceBoard")}</span>:index>=3 && <span className="site-kicker">{active} · {name.trim()}</span>}
         <h1 tabIndex={-1} ref={heading}>{titles[step]}</h1>
+        {step==="name" && accountEmail && <p>
+          {t("Signed in as","Connecté avec","Sesión iniciada con")} <strong>{accountEmail}</strong>.<br/>
+          {t("No study profile was found for this account.","Aucun profil trouvé pour ce compte.","No se encontró un perfil para esta cuenta.")}
+          {" "}<button className="site-text" type="button" onClick={()=>location.reload()}>{t("Check again","Réessayer","Volver a comprobar")}</button>
+        </p>}
         {step==="name" && <input type="text" autoComplete="given-name" aria-label={t("First name","Prénom","Nombre")} placeholder={t("First name","Prénom","Nombre")} maxLength={40}
           value={name} onChange={e=>setSelection({...selection,name:e.target.value})}/>}
         {step==="exams" && <>
@@ -152,10 +163,12 @@ export default function GuestSetup({ initialExam, onComplete, onSignOut }) {
         {step==="target" && <Score exam={active} value={target} onChange={v=>patch({target:v})}/>}
         {step==="target"&&active==="SAT"&&<CollegeTarget selected={collegeId} target={target} onSelect={collegeId=>patch({collegeId})} onTarget={target=>patch({target})}/>}
         {step==="start"&&<p>{onComplete?t("Open your workspace to choose your first activity.","Choisis ta première activité dans ton espace.","Elige tu primera actividad en tu espacio."):t("Sign in to save your plan and pick up where you left off.","Connecte-toi pour enregistrer ton programme et reprendre à tout moment.","Inicia sesión para guardar tu plan y continuar cuando quieras.")}</p>}
-        <button type="submit" className="site-pill" disabled={!completeStep(step,state)}>
-          {step==="start" && onComplete ? t("Open workspace","Mon espace","Mi espacio") : step==="start"?t("Continue to sign in","Passer à la connexion","Ir al inicio de sesión"):t("Continue","Continuer","Continuar")} <Icon name="right" size={18}/>
+        <button type="submit" className="site-pill" disabled={saving || !completeStep(step,state)}>
+          {saving ? t("Saving…","Enregistrement…","Guardando…") : step==="start" && onComplete ? t("Open workspace","Mon espace","Mi espacio") : step==="start"?t("Continue to sign in","Passer à la connexion","Ir al inicio de sesión"):t("Continue","Continuer","Continuar")} <Icon name="right" size={18}/>
         </button>
-        {error && <p role="alert">This browser couldn’t keep your choices. <a href="/?app">Sign in and set up your profile there.</a></p>}
+        {error && (onComplete
+          ? <p role="alert">{t("Your profile didn’t save. Check your connection and try again.","Profil non enregistré. Vérifie ta connexion et réessaie.","No se guardó el perfil. Revisa tu conexión e inténtalo de nuevo.")}</p>
+          : <p role="alert">This browser couldn’t keep your choices. <a href="/?app">Sign in and set up your profile there.</a></p>)}
       </form>
     </main>
   </div>;

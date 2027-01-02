@@ -1,4 +1,5 @@
 import {available} from "../exams/availability.js";
+import StudentAce from "../platform/AceMascot.jsx";
 import React, { useEffect, useRef, useState } from "react";
 
 import { EXAM_LIST } from "../exams/registry.js";
@@ -60,7 +61,7 @@ export function StudentLink({header=false,start=false}){
     ? header&&student.firstName ? t("Hello, ","Bonjour, ","Hola, ")+student.firstName : t("My workspace","Mon espace","Mi espacio")
     : start?t("Get started","Commencer","Empezar"):t("Sign in","Connexion","Entrar");
   return <a className={header?"site-pill student-link":undefined} href={student||!start?"/?app":"/?page=start"}>
-    <span>{label}</span>{header&&(student?<img width="22" height="22" alt="" src="/ace.webp"/>:<Icon name="open" size={16}/>)}
+    <span>{label}</span>{header&&(student?student.look?<StudentAce className="student-ace" styleKit={student.look}/>:<img width="22" height="22" alt="" src="/ace.webp"/>:<Icon name="open" size={16}/>)}
   </a>
 }
 

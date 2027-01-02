@@ -1,5 +1,5 @@
 import Collection from "./Collection.jsx";
-import {Look} from "./Avatar.jsx";
+import {Look,studentLook} from "../platform/aceLook.js";
 import Planner from "./Planner.jsx";
 import Paper from "./Paper.jsx";
 import Stats from "./Stats.jsx";
@@ -286,7 +286,7 @@ function WorkspaceContent({user,account,exam,area,go,patch,logout,bookmarks,togg
   }
   const inner=content();
   const page=area==="analytics"?<Stats key={exam} {...{s,prep,study,history,bank,current,open,results,begin}} go={navigate}>{inner||(children&&<details><summary>Earlier practice reports</summary>{children}</details>)}</Stats>:inner;
-  return <Look.Provider value={account.looks?.[exam]||{}}><div className="study-shell">
+  return <Look.Provider value={studentLook(account,exam)}><div className="study-shell">
     <div className="public-site study"><Sidebar key={exam} profileEnabled={!!saveProfile||!!renderProfile||!!patch} uid={user.uid} photo={account.picture||user.photoURL} tour={tour} setTour={setTour} {...{account,exam,area,name,preview,logout,admin,switchTo}} go={navigate}/></div>
     <div className="academy-content">
     {exam&&<div className="public-site study"><StatusBar key={exam} {...{s,name,user,account,pushAlert}} go={navigate}/></div>}

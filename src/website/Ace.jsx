@@ -6,7 +6,7 @@ export default function Ace({ travel = false, turn = 0 }) {
   useEffect(() => {
     const el = canvas.current;
     const stop = travel ? followJourney(el.parentElement) : null;
-    const enabled = matchMedia("(min-width: 1025px) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
+    const enabled = matchMedia("(min-width: 761px) and (pointer: fine) and (prefers-reduced-motion: no-preference)");
     let dispose, cancelled = false, pending = false;
     function clear() {
       el.style.opacity = "0";

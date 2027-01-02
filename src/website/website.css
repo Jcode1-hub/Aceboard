@@ -226,6 +226,12 @@ html:has(.public-site dialog[open]) { overflow: hidden }
 .sign-inner p button { color:var(--accent); font-weight:650; min-height:44px }
 .sign-inner label { display:grid; gap:7px; font-weight:600 }
 .sign-inner input { min-height:50px; font-weight:400 }
+.sign-inner .password-field { display:grid; gap:6px }
+.sign-inner .password-control { position:relative }
+.sign-inner .password-control input { padding-inline-end:50px }
+.sign-inner .password-control input::-ms-reveal { display:none }
+.sign-inner .password-control button { position:absolute; inset-block:3px; inset-inline-end:3px; width:44px; display:grid; place-items:center; border-radius:8px }
+.sign-inner .password-control button:is(:hover,:focus-visible) { color:var(--accent); background:var(--soft) }
 .sign-inner form { margin:0; gap:20px }
 .sign-inner [role=alert] { color:var(--ink); border-left:3px solid #d84f57; padding-left:10px }
 .sign-inner button:disabled { cursor:wait; opacity:.65 }
